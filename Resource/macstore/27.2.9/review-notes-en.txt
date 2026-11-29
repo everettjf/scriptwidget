@@ -1,0 +1,7 @@
+ScriptWidget lets users create native widgets with JavaScript and JSX. No sign-in is required to test the built-in templates or Desktop Tools.
+
+To test Desktop Tools, open ScriptWidget Studio and choose File > Desktop Tools. The Launcher tab lets users add apps or folders. System shows live CPU and memory readings. Music plays local audio files the user selects. Translate uses macOS translation and may need a language download on first use. The Desktop Tools widget opens the corresponding tool in the Mac app.
+
+For a basic widget check, open New Widget, choose a built-in template such as Daily Affirmation, and preview it. The To-do List iCloud example has optional iCloud setup.
+
+AI is optional and runs only when requested. The user chooses the provider in Settings > AI.

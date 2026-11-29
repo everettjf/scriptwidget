@@ -1,0 +1,9 @@
+ScriptWidget lets users create native widgets with JavaScript and JSX. No sign-in is required to test the built-in templates or the Web Studio pairing flow.
+
+To test this update:
+1. Open Studio and create two widgets from built-in templates, such as Daily Affirmation and Datetime Current.
+2. On the iPhone or iPad, open the Widgets screen’s More menu, choose Web Studio, and tap Start Web Studio. Keep that screen open.
+3. On a computer on the same local network, open the displayed address in a browser and enter the pairing code shown on the device.
+4. Switch between the two widgets in the browser. The device preview and the browser snapshot should follow the selected widget. On the device, change Preview Size from Small to Large and back. Problems and Console remain accessible.
+
+AI features are optional and run only when requested. The user chooses the provider in Settings > AI. Network and device permissions are requested when a widget needs them.

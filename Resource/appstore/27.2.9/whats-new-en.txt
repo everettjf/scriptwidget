@@ -1,0 +1,5 @@
+Web Studio keeps the device preview up to date when you switch widgets. Preview settings and diagnostics stay accessible at every widget size, and browser pairing is more reliable.
+
+Try new widget templates for weekly progress, device vitals, daily focus, and a short pause, plus a to-do list you can connect to iCloud.
+
+Updated weather, air quality, and finance templates show clearer messages when data is unavailable.

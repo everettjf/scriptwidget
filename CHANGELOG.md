@@ -65,6 +65,7 @@ Notable user-visible changes are recorded here. ScriptWidget follows semantic ve
 
 ### Fixed
 
+- Paired Web Studio on iPhone and iPad refreshes the native preview when switching widgets and clears the previous browser snapshot while the new widget renders. Preview settings and diagnostics stay accessible at every size. Browser pairing works in Chromium.
 - Native Runtime 1.2 replaces a private JavaScriptCore timeout API with compiler-inserted cancellation checks. Old compiled caches are invalidated. Dynamic code compatibility (`eval` and function constructors) is restored by the compatibility fixes above. Native built-in calls and the trusted Babel parser cannot be forcibly interrupted.
 
 - Web preview fidelity across every iOS widget size (16 sizes, 1,942 compared renders, 99.0% matching pixels; every medium, large, and iPad size above 99%): baselines, line pitch, VStack spacing, truncation, dictionary hyphenation for text styles, emoji metrics, and stack placement now follow measured SwiftUI behavior.
