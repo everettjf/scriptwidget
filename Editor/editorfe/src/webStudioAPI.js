@@ -8,7 +8,7 @@ export class StudioAPIError extends Error {
 }
 
 export class WebStudioAPI {
-  constructor({ fetchImpl = globalThis.fetch, token = () => "", onUnauthorized = () => {} } = {}) {
+  constructor({ fetchImpl = globalThis.fetch?.bind(globalThis), token = () => "", onUnauthorized = () => {} } = {}) {
     if (typeof fetchImpl !== "function") throw new TypeError("A fetch implementation is required");
     this.fetchImpl = fetchImpl;
     this.token = token;

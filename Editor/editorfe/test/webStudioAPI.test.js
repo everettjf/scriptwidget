@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { StudioAPIError, WebStudioAPI } from "../src/webStudioAPI.js";
 
+test("WebStudioAPI calls the default browser fetch with its global receiver", async (t) => {
+  t.mock.method(globalThis, "fetch", async function browserFetch() {
+    assert.equal(this, globalThis);
+    return { ok: true, json: async () => ({ connected: true }) };
+  });
+  assert.deepEqual(await new WebStudioAPI().request("/api/v1/session"), { connected: true });
+});
+
 test("WebStudioAPI sends the current token and preserves caller headers", async () => {
   let captured;
   const client = new WebStudioAPI({
