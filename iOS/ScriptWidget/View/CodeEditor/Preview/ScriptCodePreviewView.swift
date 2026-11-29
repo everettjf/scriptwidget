@@ -23,13 +23,18 @@ struct ScriptCodePreviewView: View {
     
     @Binding var filePath: URL
     let showsCloseButton: Bool
+    private let isEmbeddedInScrollView: Bool
     
-    init(model: ScriptModel, filePath: Binding<URL>, showsCloseButton: Bool = true) {
-//        print("PreviewView init model-id: \(model.id)  file-path: \(filePath.wrappedValue)")
-        
+    init(
+        model: ScriptModel,
+        filePath: Binding<URL>,
+        showsCloseButton: Bool = true,
+        isEmbeddedInScrollView: Bool = false
+    ) {
         _filePath = filePath
         _state = StateObject(wrappedValue: ScriptCodePreviewDataObject(model: model, filePath: filePath.wrappedValue, widgetSizeType: 0, scriptParameter: ""))
         self.showsCloseButton = showsCloseButton
+        self.isEmbeddedInScrollView = isEmbeddedInScrollView
     }
 
     var body: some View {
@@ -61,73 +66,114 @@ struct ScriptCodePreviewView: View {
                 }
                 .padding(.bottom, 5)
             }
-            
-            Group {
-                if widgetSizeType == 7 {
-                    ScriptCodeAllSizesPreview(
-                        model: state.model,
-                        filePath: state.filePath,
-                        scriptParameter: scriptParameterApplied,
-                        widgetRenderingMode: widgetRenderingMode,
-                        isDebugMode: isDebugMode
-                    )
-                } else {
-                    ZStack {
-                        Color(.secondarySystemGroupedBackground)
-                        preview
-                    }
-                    .frame(minHeight: WidgetSizeHelper.size(Int32(widgetSizeType)).height + 48)
-                }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                Text(previewSizeLabel)
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(.secondary)
-                    .padding(8)
-            }
-            
-            Form {
-                Section("Preview Settings") {
-                    config
-                }
-                Section {
-                    Picker("Output", selection: $outputTab) {
-                        Text("Problems").tag(0)
-                        Text("Console").tag(1)
-                    }
-                    .pickerStyle(.segmented)
 
-                    if outputTab == 0 {
-                        if let problem = state.lastErrorMessage {
-                            VStack(alignment: .leading, spacing: StudioDesign.compactSpacing) {
-                                Label("Preview failed", systemImage: "exclamationmark.triangle.fill")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.red)
-                                Text(problem)
-                                    .font(.footnote.monospaced())
-                                    .foregroundStyle(.secondary)
-                                    .textSelection(.enabled)
-                            }
-                            .padding(.vertical, 4)
-                        } else {
-                            Label("No runtime problems", systemImage: "checkmark.circle.fill")
-                                .foregroundStyle(.green)
-                        }
-                    } else {
-                        ScriptCodePreviewConsoleView(data: consoleData)
-                            .frame(minHeight: 120)
+            if isEmbeddedInScrollView {
+                embeddedControls
+                previewPanel
+            } else {
+                previewPanel
+                Form {
+                    Section("Preview Settings") {
+                        config
                     }
-                } header: {
-                    Text("Diagnostics")
+                    Section {
+                        diagnostics
+                    } header: {
+                        Text("Diagnostics")
+                    }
                 }
+                .formStyle(.grouped)
+                .scrollContentBackground(.hidden)
+                .background(StudioDesign.groupedBackground)
             }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .background(StudioDesign.groupedBackground)
         }
         .background(StudioDesign.groupedBackground)
     }
-    
+
+    private var embeddedControls: some View {
+        VStack(alignment: .leading, spacing: StudioDesign.standardSpacing) {
+            VStack(alignment: .leading, spacing: StudioDesign.standardSpacing) {
+                Text("Preview Settings")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                config
+            }
+            .studioCard()
+
+            VStack(alignment: .leading, spacing: StudioDesign.compactSpacing) {
+                Text("Diagnostics")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                diagnostics
+            }
+            .studioCard()
+        }
+        .padding(.vertical, StudioDesign.standardSpacing)
+    }
+
+    private var previewPanel: some View {
+        Group {
+            if widgetSizeType == 7 {
+                ScriptCodeAllSizesPreview(
+                    model: state.model,
+                    filePath: state.filePath,
+                    scriptParameter: scriptParameterApplied,
+                    widgetRenderingMode: widgetRenderingMode,
+                    isDebugMode: isDebugMode,
+                    scrollAxes: isEmbeddedInScrollView ? .horizontal : [.horizontal, .vertical]
+                )
+            } else {
+                ZStack {
+                    Color(.secondarySystemGroupedBackground)
+                    if isEmbeddedInScrollView {
+                        ViewThatFits(in: .horizontal) {
+                            preview
+                            ScrollView(.horizontal) { preview }
+                        }
+                    } else {
+                        preview
+                    }
+                }
+                .frame(minHeight: WidgetSizeHelper.size(Int32(widgetSizeType)).height + 48)
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            Text(previewSizeLabel)
+                .font(.caption2.monospaced())
+                .foregroundStyle(.secondary)
+                .padding(8)
+        }
+    }
+
+    @ViewBuilder private var diagnostics: some View {
+        Picker("Output", selection: $outputTab) {
+            Text("Problems").tag(0)
+            Text("Console").tag(1)
+        }
+        .pickerStyle(.segmented)
+
+        if outputTab == 0 {
+            if let problem = state.lastErrorMessage {
+                VStack(alignment: .leading, spacing: StudioDesign.compactSpacing) {
+                    Label("Preview failed", systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.red)
+                    Text(problem)
+                        .font(.footnote.monospaced())
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
+                .padding(.vertical, 4)
+            } else {
+                Label("No runtime problems", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+            }
+        } else {
+            ScriptCodePreviewConsoleView(data: consoleData, isEmbeddedInScrollView: isEmbeddedInScrollView)
+                .frame(minHeight: isEmbeddedInScrollView ? nil : 120)
+        }
+    }
+
     var header: some View {
         HStack(spacing: StudioDesign.standardSpacing) {
             VStack(alignment: .leading, spacing: 2) {
@@ -175,22 +221,16 @@ struct ScriptCodePreviewView: View {
     
     var config: some View {
         Group {
-            Picker(selection: $widgetSizeType, label: Label("Preview Size", systemImage: "rectangle.resize")) {
-                Text("Small").tag(0)
-                Text("Medium").tag(1)
-                Text("Large").tag(2)
-                Text("ExtraLarge").tag(3)
-                Text("AccessoryInline").tag(4)
-                Text("AccessoryCircular").tag(5)
-                Text("AccessoryRectangular").tag(6)
-                Text("ExtraLargePortrait").tag(8)
-                Text("All Sizes").tag(7)
-            }
-            .onChange(of: widgetSizeType) { value in
-                print("preview size changed : \(value)")
-                if value != 7 {
-                    self.state.changeWidgetSizeType(value)
+            if isEmbeddedInScrollView {
+                LabeledContent {
+                    sizePicker
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                } label: {
+                    Label("Preview Size", systemImage: "rectangle.resize")
                 }
+            } else {
+                sizePicker
             }
             Toggle(isOn: $isDebugMode) {
                 Label("Debug Borders", systemImage: "square.dashed")
@@ -222,6 +262,26 @@ struct ScriptCodePreviewView: View {
         }
     }
 
+    private var sizePicker: some View {
+        Picker(selection: $widgetSizeType, label: Label("Preview Size", systemImage: "rectangle.resize")) {
+            Text("Small").tag(0)
+            Text("Medium").tag(1)
+            Text("Large").tag(2)
+            Text("ExtraLarge").tag(3)
+            Text("AccessoryInline").tag(4)
+            Text("AccessoryCircular").tag(5)
+            Text("AccessoryRectangular").tag(6)
+            Text("ExtraLargePortrait").tag(8)
+            Text("All Sizes").tag(7)
+        }
+        .onChange(of: widgetSizeType) { value in
+            print("preview size changed : \(value)")
+            if value != 7 {
+                state.changeWidgetSizeType(value)
+            }
+        }
+    }
+
     private func applyParameter() {
         scriptParameterIsFocused = false
         scriptParameterApplied = scriptParameter
@@ -244,9 +304,10 @@ private struct ScriptCodeAllSizesPreview: View {
     let scriptParameter: String
     let widgetRenderingMode: String
     let isDebugMode: Bool
+    let scrollAxes: Axis.Set
 
     var body: some View {
-        ScrollView([.horizontal, .vertical]) {
+        ScrollView(scrollAxes) {
             HStack(alignment: .top, spacing: 20) {
                 ForEach([0, 1, 2, 3, 8], id: \.self) { sizeType in
                     ScriptCodePreviewCard(

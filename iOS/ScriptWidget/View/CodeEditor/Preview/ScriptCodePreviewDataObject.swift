@@ -139,8 +139,12 @@ class ScriptCodePreviewDataObject : ObservableObject {
             self.systemLog("START")
             
             guard let JSX = self.model.package.readFile(fullPath: self.filePath).0 else {
-                self.systemLog("Can not open file")
+                let message = "Could not read the preview source file."
+                self.systemLog(message)
                 DispatchQueue.main.async {
+                    guard generation == self.previewGeneration else { return }
+                    self.lastErrorMessage = message
+                    ScriptCodePreviewDiagnosticStore.shared.record(message, for: self.model.package.path)
                     completion(false)
                 }
                 return

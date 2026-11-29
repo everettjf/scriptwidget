@@ -13,6 +13,7 @@ the only runtime and native-preview authority.
 5. Select an editable widget and text file. Changes save after a 700 ms debounce;
    an unsaved browser draft is retained locally if the connection drops.
 6. The selected package entry is evaluated and refreshed in Device Preview.
+   On the device, Preview Settings stays above the widget at every size.
 
 The first release supports Safari 15.4+, Chrome/Edge 100+, and Firefox 100+
 through ordinary HTTP requests. It does not require a Mac. CSS includes a
@@ -27,8 +28,8 @@ its view is dismissed or the app leaves the foreground.
   `_scriptwidget._tcp` through Bonjour, and accepts bounded HTTP requests.
 - Package enumeration and writes go through `ScriptManager` and
   `ScriptWidgetPackage`. Request paths are never used as filesystem roots.
-- `WebStudioServerView` observes the selected package entry and recreates the
-  existing `ScriptCodePreviewView` after a successful save.
+- `WebStudioServerView` observes the selected package entry and recreates
+  `ScriptCodePreviewView` on each document selection or successful save.
 - The HTTP transport is an implementation detail. A later WebSocket transport
   can carry the existing versioned Studio envelopes without changing runtime
   ownership.
@@ -47,13 +48,19 @@ All `/api/v1/*` routes except pairing require `X-Studio-Token`.
 | `PUT` | `/api/v1/document` | Atomically save one bounded package-relative text file. |
 | `POST` / `DELETE` | `/api/v1/document` | Create a supported text file or delete a non-entry text file. |
 | `GET` | `/api/v1/events?after=` | Resume bounded device events after a sequence number. |
-| `GET` | `/api/v1/preview` | Read the latest PNG captured from the native device preview. |
+| `GET` | `/api/v1/preview?revision=` | Read the current native PNG, optionally pinned to a preview revision. |
 
 Document reads return a SHA-256 `revision`. Saves must send that value as
 `baseRevision`. If the device copy changed, the server returns `409 Conflict`
 with its current revision and content and does not write. Web Studio then lets
 the author compare both copies, keep the device version, or explicitly rebase
 and save the browser draft.
+
+Successful reads and saves include a `preview.sequence` for the new render
+request. The previous PNG expires immediately. The preview route returns
+`404` until that render publishes a snapshot, or when a supplied
+`revision` differs from the current request. The `preview.snapshot` event
+includes `previewRevision` so clients can fetch the matching image.
 
 The server accepts one paired browser per session. Tokens and pairing state are
 memory-only and rotate whenever the server starts.

@@ -17,10 +17,10 @@ struct WebStudioServerView: View {
                     if let model = previewModel, let relativePath = server.previewRelativePath,
                        let fileURL = model.package.resolvedPackageURL(relativePath: relativePath) {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Device Preview").font(.headline)
+                            Text("Device Preview")
+                                .font(.headline)
+                                .accessibilityAddTraits(.isHeader)
                             WebStudioPreview(model: model, fileURL: fileURL, revision: server.previewRevision)
-                                .frame(minHeight: 440)
-                                .clipShape(.rect(cornerRadius: 16))
                         }
                     } else if server.isRunning {
                         VStack(spacing: 12) {
@@ -187,19 +187,15 @@ private struct WebStudioQRCodeView: View {
 
 private struct WebStudioPreview: View {
     let model: ScriptModel
+    let fileURL: URL
     let revision: Int
-    @State private var fileURL: URL
     @SceneStorage("preview-size-type") private var widgetSizeType = 0
     @Environment(\.colorScheme) private var colorScheme
 
-    init(model: ScriptModel, fileURL: URL, revision: Int) {
-        self.model = model
-        self.revision = revision
-        _fileURL = State(initialValue: fileURL)
-    }
-
     var body: some View {
-        ScriptCodePreviewView(model: model, filePath: $fileURL, showsCloseButton: false)
+        ScriptCodePreviewView(
+            model: model, filePath: .constant(fileURL), showsCloseButton: false, isEmbeddedInScrollView: true
+        )
             .id(revision)
             .task(id: revision) { await publishSnapshot() }
     }
@@ -218,7 +214,7 @@ private struct WebStudioPreview: View {
             "widget-rendering-mode": "fullColor",
         ])
         let result = await Task.detached { runtime.executeJSXSyncForWidget(source) }.value
-        guard let element = result.0 else { return }
+        guard !Task.isCancelled, let element = result.0 else { return }
         let size = WidgetSizeHelper.size(Int32(sizeType))
         let context = ScriptWidgetElementContext(runtime: runtime, debugMode: false, scriptName: model.package.name,
                                                  scriptParameter: "", package: model.package, containerBackgroundElement: element)

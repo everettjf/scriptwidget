@@ -22,6 +22,12 @@ private struct WebStudioEvent {
     let payload: [String: Any]
 }
 
+private struct WebStudioPreviewSelection {
+    let packageName: String
+    let relativePath: String
+    let revision: Int
+}
+
 final class WebStudioServer: ObservableObject {
     static let shared = WebStudioServer()
 
@@ -35,7 +41,6 @@ final class WebStudioServer: ObservableObject {
     @Published private(set) var lastError: String?
     @Published private(set) var logs = [WebStudioLogEntry]()
     @Published private(set) var connectionHint: String?
-    @Published private(set) var previewSnapshotRevision = 0
 
     private let queue = DispatchQueue(label: "app.scriptwidget.web-studio", qos: .userInitiated)
     private var listener: NWListener?
@@ -49,7 +54,10 @@ final class WebStudioServer: ObservableObject {
     private let managerOverride: ScriptManager?
     private var eventSequence = 0
     private var events = [WebStudioEvent]()
+    private var previewSelection: WebStudioPreviewSelection?
+    private var previewSelectionRevision = 0
     private var previewSnapshot: Data?
+    private var previewSnapshotSequence = 0
     private let eventLock = NSLock()
 
     init(sessionLease: TimeInterval = 15, manager: ScriptManager? = nil) {
@@ -148,6 +156,7 @@ final class WebStudioServer: ObservableObject {
         connectedClientCount = 0
         isRunning = false
         port = 0
+        queue.async { [weak self] in self?.clearPreviewSelection() }
         log("info", "Web Studio stopped")
     }
 
@@ -213,6 +222,15 @@ final class WebStudioServer: ObservableObject {
 
     private func routeAPI(_ request: HTTPRequest, connection: NWConnection, library: ScriptWidgetEditingLibrary) {
         if request.method == "GET", request.path == "/api/v1/session" {
+            eventLock.lock()
+            let preview: [String: Any] = [
+                "state": previewSelection == nil ? "idle" : "requested",
+                "package": previewSelection.map { $0.packageName as Any } ?? NSNull(),
+                "path": previewSelection.map { $0.relativePath as Any } ?? NSNull(),
+                "sequence": previewSelection?.revision ?? 0,
+                "snapshotSequence": previewSnapshot == nil ? 0 : previewSnapshotSequence,
+            ]
+            eventLock.unlock()
             send(.json([
                 "connected": true,
                 "leaseSeconds": Int(sessionLease),
@@ -221,13 +239,7 @@ final class WebStudioServer: ObservableObject {
                     "model": UIDevice.current.localizedModel,
                     "system": "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)",
                 ],
-                "preview": [
-                    "state": previewPackageName == nil ? "idle" : "requested",
-                    "package": previewPackageName.map { $0 as Any } ?? NSNull(),
-                    "path": previewRelativePath.map { $0 as Any } ?? NSNull(),
-                    "sequence": previewRevision,
-                    "snapshotSequence": previewSnapshotRevision,
-                ],
+                "preview": preview,
             ]), on: connection)
             return
         }
@@ -270,7 +282,9 @@ final class WebStudioServer: ObservableObject {
 
         if request.method == "GET", request.path == "/api/v1/preview" {
             eventLock.lock()
-            let snapshot = previewSnapshot
+            let selectedRevision = previewSelection?.revision ?? 0
+            let matchesSelection = request.query["revision"].map { Int($0) == selectedRevision } ?? true
+            let snapshot = matchesSelection ? previewSnapshot : nil
             eventLock.unlock()
             guard let snapshot else {
                 send(.json(status: 404, ["message": "A device preview snapshot is not ready yet"]), on: connection)
@@ -289,12 +303,13 @@ final class WebStudioServer: ObservableObject {
                 send(.json(status: 404, ["message": "Document not found"]), on: connection)
                 return
             }
-            selectPreview(packageName: model.name, relativePath: model.package.effectiveManifest().entry)
+            let preview = selectPreview(packageName: model.name, relativePath: model.package.effectiveManifest().entry)
             send(.json([
                 "content": content,
                 "revision": Self.revision(for: content),
                 "readOnly": model.package.readonly,
                 "packageName": model.name,
+                "preview": preview,
             ]), on: connection)
             return
         }
@@ -333,7 +348,7 @@ final class WebStudioServer: ObservableObject {
                 send(.json(status: 400, ["message": result.1]), on: connection)
                 return
             }
-            selectPreview(packageName: model.name, relativePath: model.package.effectiveManifest().entry)
+            let preview = selectPreview(packageName: model.name, relativePath: model.package.effectiveManifest().entry)
             NotificationCenter.default.post(
                 name: .webStudioDocumentSaved,
                 object: nil,
@@ -342,7 +357,7 @@ final class WebStudioServer: ObservableObject {
             log("info", "Saved \(model.name)/\(relativePath)")
             send(.json([
                 "revision": Self.revision(for: content),
-                "preview": ["state": "requested", "package": model.name],
+                "preview": preview,
             ]), on: connection)
             return
         }
@@ -393,26 +408,56 @@ final class WebStudioServer: ObservableObject {
         library.package(named: name).map { ScriptModel(package: $0) }
     }
 
-    private func selectPreview(packageName: String, relativePath: String) {
+    private func selectPreview(packageName: String, relativePath: String) -> [String: Any] {
+        eventLock.lock()
+        previewSelectionRevision += 1
+        let selection = WebStudioPreviewSelection(
+            packageName: packageName,
+            relativePath: relativePath,
+            revision: previewSelectionRevision
+        )
+        let preview: [String: Any] = [
+            "package": packageName,
+            "path": relativePath,
+            "sequence": selection.revision,
+            "state": "requested",
+        ]
+        previewSelection = selection
+        previewSnapshot = nil
+        appendEvent("preview.requested", preview)
+        eventLock.unlock()
+        publishPreviewSelection(selection)
+        return preview
+    }
+
+    private func clearPreviewSelection() {
+        eventLock.lock()
+        previewSelection = nil
+        previewSnapshot = nil
+        eventLock.unlock()
+        publishPreviewSelection(nil)
+    }
+
+    private func publishPreviewSelection(_ selection: WebStudioPreviewSelection?) {
         DispatchQueue.main.async {
-            self.previewPackageName = packageName
-            self.previewRelativePath = relativePath
-            self.previewRevision += 1
-            self.publishEvent("preview.requested", [
-                "package": packageName,
-                "path": relativePath,
-                "sequence": self.previewRevision,
-            ])
+            self.eventLock.lock()
+            let isCurrentSelection = self.previewSelection?.revision == selection?.revision
+            self.eventLock.unlock()
+            guard isCurrentSelection else { return }
+            self.previewPackageName = selection?.packageName
+            self.previewRelativePath = selection?.relativePath
+            if let selection { self.previewRevision = selection.revision }
         }
     }
 
-    func updatePreviewSnapshot(_ data: Data, revision: Int) {
-        guard revision == previewRevision, data.count <= 4 * 1024 * 1024 else { return }
+    @MainActor func updatePreviewSnapshot(_ data: Data, revision: Int) {
+        guard data.count <= 4 * 1024 * 1024 else { return }
         eventLock.lock()
+        defer { eventLock.unlock() }
+        guard previewSelection?.revision == revision else { return }
         previewSnapshot = data
-        eventLock.unlock()
-        previewSnapshotRevision += 1
-        publishEvent("preview.snapshot", ["sequence": previewSnapshotRevision])
+        previewSnapshotSequence += 1
+        appendEvent("preview.snapshot", ["sequence": previewSnapshotSequence, "previewRevision": revision])
     }
 
     private func serveAsset(_ requestPath: String, connection: NWConnection) {
@@ -489,6 +534,7 @@ final class WebStudioServer: ObservableObject {
         hasPairedBrowser = false
         lastSessionActivity = nil
         sessionToken = Self.randomToken()
+        clearPreviewSelection()
         let nextCode = Self.randomDigits(count: 6)
         DispatchQueue.main.async {
             self.connectedClientCount = 0
@@ -514,6 +560,11 @@ final class WebStudioServer: ObservableObject {
     private func publishEvent(_ type: String, _ payload: [String: Any]) {
         eventLock.lock()
         defer { eventLock.unlock() }
+        appendEvent(type, payload)
+    }
+
+    /// The caller holds `eventLock` so an event and its preview state become visible together.
+    private func appendEvent(_ type: String, _ payload: [String: Any]) {
         eventSequence += 1
         events.append(WebStudioEvent(sequence: eventSequence, type: type, payload: payload))
         if events.count > 300 { events.removeFirst(events.count - 300) }
