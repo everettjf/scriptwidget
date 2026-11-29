@@ -123,7 +123,13 @@ final class WebStudioServerTests: XCTestCase {
         ])
         let (saveData, saveResponse) = try await URLSession.shared.data(for: saveRequest)
         XCTAssertEqual((saveResponse as? HTTPURLResponse)?.statusCode, 200)
-        let savedRevision = try XCTUnwrap((try JSONSerialization.jsonObject(with: saveData) as? [String: Any])?["revision"] as? String)
+        let savedDocument = try XCTUnwrap(try JSONSerialization.jsonObject(with: saveData) as? [String: Any])
+        let savedRevision = try XCTUnwrap(savedDocument["revision"] as? String)
+        let requestedPreview = try XCTUnwrap(savedDocument["preview"] as? [String: Any])
+        XCTAssertEqual(requestedPreview["state"] as? String, "requested")
+        XCTAssertEqual(requestedPreview["package"] as? String, packageName)
+        XCTAssertEqual(requestedPreview["path"] as? String, "main.jsx")
+        XCTAssertGreaterThan(try XCTUnwrap(requestedPreview["sequence"] as? Int), 0)
         XCTAssertEqual(manager.getScriptPackage(packageName: packageName).readMainFile().0, updatedSource)
 
         var eventsRequest = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/api/v1/events?after=0")!)
@@ -169,6 +175,114 @@ final class WebStudioServerTests: XCTestCase {
         sessionRequest.httpMethod = "GET"
         let (_, expiredResponse) = try await URLSession.shared.data(for: sessionRequest)
         XCTAssertEqual((expiredResponse as? HTTPURLResponse)?.statusCode, 401)
+    }
+
+    @MainActor func testPreviewSnapshotOnlyServesTheSelectedWidgetRevision() async throws {
+        let firstWidget = "WebStudio-First"
+        let secondWidget = "WebStudio-Second"
+        for widget in [firstWidget, secondWidget] {
+            XCTAssertTrue(manager.saveScript(packageName: widget, content: "const widget = <Text />;", imageCopyPath: nil).0)
+        }
+
+        let server = WebStudioServer(manager: manager)
+        server.start()
+        defer { server.stop() }
+        let port = try await waitForPort(server)
+        let baseURL = "http://127.0.0.1:\(port)/api/v1"
+
+        func pair() async throws -> String {
+            var request = URLRequest(url: URL(string: baseURL + "/pair")!)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: ["code": server.pairingCode])
+            let (data, response) = try await URLSession.shared.data(for: request)
+            XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+            let result = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+            return try XCTUnwrap(result["token"] as? String)
+        }
+
+        var token = try await pair()
+
+        func request(_ path: String) -> URLRequest {
+            var request = URLRequest(url: URL(string: baseURL + path)!)
+            request.setValue(token, forHTTPHeaderField: "X-Studio-Token")
+            return request
+        }
+
+        func selectWidget(_ widget: String) async throws -> Int {
+            let (data, response) = try await URLSession.shared.data(for: request("/document?package=\(widget)&path=main.jsx"))
+            XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+            let document = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+            let preview = try XCTUnwrap(document["preview"] as? [String: Any])
+            XCTAssertEqual(preview["state"] as? String, "requested")
+            XCTAssertEqual(preview["package"] as? String, widget)
+            XCTAssertEqual(preview["path"] as? String, "main.jsx")
+            return try XCTUnwrap(preview["sequence"] as? Int)
+        }
+
+        let firstRevision = try await selectWidget(firstWidget)
+        let firstSnapshot = Data([1, 2, 3])
+        server.updatePreviewSnapshot(firstSnapshot, revision: firstRevision)
+        let (firstData, firstResponse) = try await URLSession.shared.data(for: request("/preview"))
+        XCTAssertEqual((firstResponse as? HTTPURLResponse)?.statusCode, 200)
+        XCTAssertEqual((firstResponse as? HTTPURLResponse)?.value(forHTTPHeaderField: "Cache-Control"), "no-store")
+        XCTAssertEqual(firstData, firstSnapshot)
+
+        let secondRevision = try await selectWidget(secondWidget)
+        XCTAssertGreaterThan(secondRevision, firstRevision)
+        let (_, pendingResponse) = try await URLSession.shared.data(for: request("/preview"))
+        XCTAssertEqual((pendingResponse as? HTTPURLResponse)?.statusCode, 404)
+        XCTAssertEqual((pendingResponse as? HTTPURLResponse)?.value(forHTTPHeaderField: "Cache-Control"), "no-store")
+
+        let (sessionData, _) = try await URLSession.shared.data(for: request("/session"))
+        let session = try XCTUnwrap(try JSONSerialization.jsonObject(with: sessionData) as? [String: Any])
+        let pending = try XCTUnwrap(session["preview"] as? [String: Any])
+        XCTAssertEqual(pending["package"] as? String, secondWidget)
+        XCTAssertEqual(pending["sequence"] as? Int, secondRevision)
+        XCTAssertEqual(pending["snapshotSequence"] as? Int, 0)
+
+        server.updatePreviewSnapshot(firstSnapshot, revision: firstRevision)
+        let (_, afterStaleUpdate) = try await URLSession.shared.data(for: request("/preview?revision=\(secondRevision)"))
+        XCTAssertEqual((afterStaleUpdate as? HTTPURLResponse)?.statusCode, 404)
+
+        let secondSnapshot = Data([4, 5, 6])
+        server.updatePreviewSnapshot(secondSnapshot, revision: secondRevision)
+        let (secondData, secondResponse) = try await URLSession.shared.data(for: request("/preview?revision=\(secondRevision)"))
+        XCTAssertEqual((secondResponse as? HTTPURLResponse)?.statusCode, 200)
+        XCTAssertEqual(secondResponse.mimeType, "image/png")
+        XCTAssertEqual(secondData, secondSnapshot)
+
+        let (_, staleResponse) = try await URLSession.shared.data(for: request("/preview?revision=\(firstRevision)"))
+        XCTAssertEqual((staleResponse as? HTTPURLResponse)?.statusCode, 404)
+
+        let (eventsData, _) = try await URLSession.shared.data(for: request("/events?after=0"))
+        let eventObject = try XCTUnwrap(try JSONSerialization.jsonObject(with: eventsData) as? [String: Any])
+        let events = try XCTUnwrap(eventObject["events"] as? [[String: Any]])
+        let snapshotRevisions = events.filter { $0["type"] as? String == "preview.snapshot" }.compactMap {
+            ($0["payload"] as? [String: Any])?["previewRevision"] as? Int
+        }
+        XCTAssertEqual(snapshotRevisions, [firstRevision, secondRevision])
+
+        XCTAssertEqual(server.connectedClientCount, 1)
+        var disconnect = request("/session")
+        disconnect.httpMethod = "DELETE"
+        let (_, disconnectResponse) = try await URLSession.shared.data(for: disconnect)
+        XCTAssertEqual((disconnectResponse as? HTTPURLResponse)?.statusCode, 200)
+        for _ in 0..<100 {
+            if server.connectedClientCount == 0 { break }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertEqual(server.connectedClientCount, 0)
+
+        token = try await pair()
+        let (_, previousSessionSnapshot) = try await URLSession.shared.data(for: request("/preview"))
+        XCTAssertEqual((previousSessionSnapshot as? HTTPURLResponse)?.statusCode, 404)
+        let nextSessionRevision = try await selectWidget(firstWidget)
+        XCTAssertGreaterThan(nextSessionRevision, secondRevision)
+
+        server.updatePreviewSnapshot(secondSnapshot, revision: secondRevision)
+        let (_, afterPreviousSessionUpdate) = try await URLSession.shared.data(for: request("/preview"))
+        XCTAssertEqual((afterPreviousSessionUpdate as? HTTPURLResponse)?.statusCode, 404)
     }
 
     func testSessionLeaseReleasesClosedBrowser() async throws {

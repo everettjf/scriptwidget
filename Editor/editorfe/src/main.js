@@ -328,12 +328,19 @@ async function startWebStudio() {
   const commandSearch = document.querySelector("#command-search");
   const commandList = document.querySelector("#command-list");
   const compareDialog = document.querySelector("#compare-dialog");
+  const previewImage = document.querySelector("#device-preview");
+  const previewTarget = document.querySelector("#preview-target");
+  const previewDetail = document.querySelector("#preview-detail");
+  const previewStatus = document.querySelector("#status-preview");
   let token = window.sessionStorage.getItem("scriptwidget.web-studio.token") || "";
   let packages = [];
   let heartbeatTimer = null;
   let diagnosticsTimer = null;
   let eventTimer = null;
+  let eventChannelGeneration = 0;
   let eventSequence = 0;
+  let previewRevision = 0;
+  let previewSnapshotSequence = 0;
   let previewObjectURL = null;
   let remoteRevision = "";
   let serverContent = "";
@@ -345,6 +352,12 @@ async function startWebStudio() {
 
   function requirePairing(message = "Session ended. Enter the new code shown on your device.") {
     token = "";
+    eventSequence = 0;
+    previewRevision = 0;
+    clearPreviewSnapshot();
+    previewTarget.textContent = "On device";
+    previewDetail.textContent = "Not requested";
+    previewStatus.textContent = "Preview idle";
     window.sessionStorage.removeItem("scriptwidget.web-studio.token");
     disconnectButton.hidden = true;
     updateState({ type: "DISCONNECTED" });
@@ -361,8 +374,6 @@ async function startWebStudio() {
     document.querySelector("#status-connection").textContent = labels[studioState.connection] || studioState.connection;
     setSaveStatus(saveLabels[studioState.save] || studioState.save, studioState.save);
     document.querySelector("#dirty-indicator").hidden = !["draft", "saving", "error", "conflict"].includes(studioState.save);
-    document.querySelector("#status-preview").textContent = studioState.preview === "requested" ? "Preview requested" : "Preview idle";
-    document.querySelector("#preview-detail").textContent = studioState.preview === "requested" ? "Requested on device" : "Not requested";
   }
 
   const apiClient = new WebStudioAPI({ token: () => token, onUnauthorized: () => requirePairing() });
@@ -450,6 +461,7 @@ async function startWebStudio() {
     saveCoordinator.open({ documentID: nextID, packageID: loadedPackageID, path: loadedPath, revision: result.revision, content: result.content });
     setReadOnly(Boolean(result.readOnly));
     updateDocumentChrome(result);
+    selectDevicePreview(result.preview);
     const draft = recoverableDraft(window.localStorage, nextID, result.content, result.revision);
     recoveryBanner.hidden = !draft;
     recoveryBanner._draft = draft;
@@ -475,21 +487,41 @@ async function startWebStudio() {
       document.querySelector("#device-name").textContent = session.device.name || session.device.model;
       document.querySelector("#device-system").textContent = `${session.device.model} · ${session.device.system}`;
     }
-    if (session.preview?.package) document.querySelector("#preview-target").textContent = session.preview.package;
-    if (session.preview?.snapshotSequence) refreshPreviewSnapshot();
+    const preview = session.preview;
+    selectDevicePreview(preview);
+    if (preview?.snapshotSequence) refreshPreviewSnapshot(preview.sequence, preview.snapshotSequence);
   }
 
-  async function refreshPreviewSnapshot() {
+  function clearPreviewSnapshot() {
+    previewImage.hidden = true;
+    previewImage.removeAttribute("src");
+    if (previewObjectURL) URL.revokeObjectURL(previewObjectURL);
+    previewObjectURL = null;
+    previewSnapshotSequence = 0;
+  }
+
+  function selectDevicePreview(preview) {
+    if (!Number.isSafeInteger(preview?.sequence) || preview.sequence <= previewRevision) return;
+    previewRevision = preview.sequence;
+    clearPreviewSnapshot();
+    previewTarget.textContent = preview.package;
+    previewStatus.textContent = "Preview requested";
+    previewDetail.textContent = "Requested on device";
+  }
+
+  async function refreshPreviewSnapshot(revision, sequence) {
+    if (revision !== previewRevision || sequence <= previewSnapshotSequence) return;
+    const sessionToken = token;
     try {
-      const blob = await apiClient.requestBlob("/api/v1/preview");
-      const nextURL = URL.createObjectURL(blob);
-      const image = document.querySelector("#device-preview");
-      const previousURL = previewObjectURL;
-      previewObjectURL = nextURL;
-      image.onload = () => { if (previousURL) URL.revokeObjectURL(previousURL); };
-      image.src = nextURL;
-      image.hidden = false;
-      document.querySelector("#preview-detail").textContent = "Rendered on device";
+      const blob = await apiClient.requestBlob(`/api/v1/preview?revision=${revision}`);
+      if (token !== sessionToken || revision !== previewRevision || sequence <= previewSnapshotSequence) return;
+      clearPreviewSnapshot();
+      previewSnapshotSequence = sequence;
+      previewObjectURL = URL.createObjectURL(blob);
+      previewImage.src = previewObjectURL;
+      previewImage.hidden = false;
+      previewStatus.textContent = "Preview rendered";
+      previewDetail.textContent = "Rendered on device";
     } catch {}
   }
 
@@ -505,25 +537,28 @@ async function startWebStudio() {
 
   function startEventChannel() {
     window.clearTimeout(eventTimer);
+    const sessionToken = token;
+    const generation = ++eventChannelGeneration;
+    const isCurrent = () => token === sessionToken && generation === eventChannelGeneration;
     const poll = async () => {
-      if (!token) return;
+      if (!sessionToken || !isCurrent()) return;
       try {
         const result = await api(`/api/v1/events?after=${eventSequence}`);
+        if (!isCurrent()) return;
         eventSequence = result.nextSequence ?? eventSequence;
         for (const event of result.events || []) {
           if (event.type === "console") appendConsole(event.payload || {});
-          if (event.type === "preview.snapshot") refreshPreviewSnapshot();
-          if (event.type === "preview.requested") {
-            document.querySelector("#status-preview").textContent = "Preview requested";
-            document.querySelector("#preview-detail").textContent = "Requested on device";
+          if (event.type === "preview.requested") selectDevicePreview(event.payload);
+          if (event.type === "preview.snapshot" && event.payload) {
+            refreshPreviewSnapshot(event.payload.previewRevision, event.payload.sequence);
           }
           if (event.type === "files.changed" && event.payload?.package === loadedPackageID) refreshFiles(loadedPath).catch(showError);
         }
         updateState({ type: "CONNECTED" });
       } catch (error) {
-        if (error.status !== 401) updateState({ type: "OFFLINE" });
+        if (isCurrent() && error.status !== 401) updateState({ type: "OFFLINE" });
       } finally {
-        if (token) eventTimer = window.setTimeout(poll, 1000);
+        if (isCurrent()) eventTimer = window.setTimeout(poll, 1000);
       }
     };
     poll();
@@ -558,6 +593,7 @@ async function startWebStudio() {
       if (completion.ignored) { callback({ result: "ok", ignored: true }); return; }
       if (completion.skipped) { updateState({ type: "SAVED" }); callback({ result: "ok", skipped: true }); return; }
       const result = completion.result || {};
+      selectDevicePreview(result.preview);
       const snapshot = saveCoordinator.snapshot();
       remoteRevision = snapshot?.revision || remoteRevision;
       serverContent = snapshot?.content || content;
