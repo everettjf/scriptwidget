@@ -60,6 +60,7 @@ class ScriptCodeEditorViewDataObject : ObservableObject {
 }
 
 struct ScriptCodeEditorView: View {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     @StateObject private var dataObject: ScriptCodeEditorViewDataObject
     let mode: ScriptCodeEditorViewMode
     let actionCreate: (() -> Void)?
@@ -203,7 +204,7 @@ struct ScriptCodeEditorView: View {
                 previewView
             })
 
-            if mode == .editor && !showsInlinePanel {
+            if mode == .editor && !showsInlinePanel && aiStorefront.allowsAI {
                 ScriptCodeEditorNavButtonView(title: "AI Copilot", systemImage: "sparkles") {
                     showCopilotView = true
                 }
@@ -256,6 +257,7 @@ struct ScriptCodeEditorView: View {
 }
 
 private struct ScriptCodeStudioPanelView: View {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     let scriptModel: ScriptModel
     @Binding var filePath: URL
     let editorID: UUID
@@ -263,14 +265,16 @@ private struct ScriptCodeStudioPanelView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Studio panel", selection: $selectedTab) {
-                Label("Preview", systemImage: "play.rectangle").tag(0)
-                Label("Copilot", systemImage: "sparkles").tag(1)
+            if aiStorefront.allowsAI {
+                Picker("Studio panel", selection: $selectedTab) {
+                    Label("Preview", systemImage: "play.rectangle").tag(0)
+                    Label("Copilot", systemImage: "sparkles").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .padding()
             }
-            .pickerStyle(.segmented)
-            .padding()
 
-            if selectedTab == 0 {
+            if selectedTab == 0 || !aiStorefront.allowsAI {
                 ScriptCodePreviewView(model: scriptModel, filePath: $filePath, showsCloseButton: false)
             } else {
                 ScriptCodeCopilotView(scriptModel: scriptModel, editorID: editorID, documentID: filePath.standardizedFileURL.path)

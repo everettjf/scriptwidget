@@ -39,6 +39,35 @@ final class AIProviderTests: XCTestCase {
 
     private let ping = [AIMessage(role: .user, content: "ping")]
 
+    @MainActor
+    func testMainlandStorefrontBlocksAIRequests() async {
+        let mainland = AIStorefront(countryCode: { "CHN" })
+        let other = AIStorefront(countryCode: { "USA" })
+        let unknown = AIStorefront(countryCode: { nil })
+        XCTAssertFalse(mainland.allowsAI)
+        let mainlandAllowed = await mainland.resolve()
+        let otherAllowed = await other.resolve()
+        let unknownAllowed = await unknown.resolve()
+        XCTAssertFalse(mainlandAllowed)
+        XCTAssertTrue(otherAllowed)
+        XCTAssertTrue(unknownAllowed)
+
+        let client = AIClient(session: urlSession, allowsRequests: { await mainland.resolve() })
+        let settings = openAISettings(host: "redirect.test")
+        do {
+            _ = try await client.chat(messages: ping, settings: settings)
+            XCTFail("Chat must be blocked")
+        } catch { XCTAssertEqual(error as? AIClientError, .storefrontUnavailable) }
+        do {
+            _ = try await client.chatStream(messages: ping, settings: settings) { _ in }
+            XCTFail("Streaming must be blocked")
+        } catch { XCTAssertEqual(error as? AIClientError, .storefrontUnavailable) }
+        do {
+            _ = try await client.availableModels(profile: settings.profile)
+            XCTFail("Model discovery must be blocked")
+        } catch { XCTAssertEqual(error as? AIClientError, .storefrontUnavailable) }
+    }
+
     // MARK: - redirects
 
     /// A redirect could carry the key to another host, so none is followed.

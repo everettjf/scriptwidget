@@ -32,6 +32,7 @@ extension View {
 }
 
 struct ContentView: View {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     @StateObject private var store = SharedAppStore()
     @State private var showingSkills = false
     @State private var showingGallery = false
@@ -49,7 +50,7 @@ struct ContentView: View {
         .navigationSplitViewStyle(.balanced)
         .tint(.accentColor)
         .onReceive(NotificationCenter.default.publisher(for: SkillManagerOpenRequest.notification)) { _ in
-            showingSkills = true
+            if aiStorefront.allowsAI { showingSkills = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: GalleryOpenRequest.notification)) { _ in
             showingGallery = true

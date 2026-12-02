@@ -39,6 +39,7 @@ class CreateGuideDataObject: ObservableObject {
 
 
 struct CreateGuideView: View {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     @StateObject private var dataObject = CreateGuideDataObject()
     @Binding var templatePath: [String]
 
@@ -160,16 +161,18 @@ struct CreateGuideView: View {
 
     @ViewBuilder
     private var creationShortcuts: some View {
-        CreationShortcutButton(
-            title: "Generate with AI",
-            detail: "Describe an idea",
-            systemImage: "sparkles",
-            color: StudioDesign.coral
-        ) {
-            if AISettingsStore.shared.load().isConfigured {
-                showingAIGenerate = true
-            } else {
-                showingAIConfigAlert = true
+        if aiStorefront.allowsAI {
+            CreationShortcutButton(
+                title: "Generate with AI",
+                detail: "Describe an idea",
+                systemImage: "sparkles",
+                color: StudioDesign.coral
+            ) {
+                if AISettingsStore.shared.load().isConfigured {
+                    showingAIGenerate = true
+                } else {
+                    showingAIConfigAlert = true
+                }
             }
         }
 

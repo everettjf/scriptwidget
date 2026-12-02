@@ -23,6 +23,7 @@ class MacOnboardingFeaturedDataObject: ObservableObject {
 }
 
 struct EmptyHelloView: View {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     @StateObject private var data = MacOnboardingFeaturedDataObject()
     @State private var showCreate = false
     @State private var showWidgetGuide = false
@@ -115,15 +116,17 @@ struct EmptyHelloView: View {
             .controlSize(.large)
             .buttonStyle(.borderedProminent)
 
-            Button {
-                NotificationCenter.default.post(
-                    name: AIGenerateWindowView.openRequestNotification,
-                    object: nil
-                )
-            } label: {
-                Label("Generate with AI", systemImage: "sparkles")
+            if aiStorefront.allowsAI {
+                Button {
+                    NotificationCenter.default.post(
+                        name: AIGenerateWindowView.openRequestNotification,
+                        object: nil
+                    )
+                } label: {
+                    Label("Generate with AI", systemImage: "sparkles")
+                }
+                .controlSize(.large)
             }
-            .controlSize(.large)
 
             Button {
                 showWidgetGuide = true
