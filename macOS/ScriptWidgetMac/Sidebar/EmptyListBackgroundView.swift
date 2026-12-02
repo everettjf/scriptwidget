@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct EmptyListBackgroundView: View {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: "sparkles")
@@ -15,7 +16,9 @@ struct EmptyListBackgroundView: View {
                 .foregroundStyle(.secondary)
             Text("No widgets yet")
                 .font(.subheadline).bold()
-            Text("Use New Widget in the toolbar to browse templates or generate with AI.")
+            Text(aiStorefront.allowsAI
+                 ? "Use New Widget in the toolbar to browse templates or generate with AI."
+                 : "Use New Widget in the toolbar to browse templates.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

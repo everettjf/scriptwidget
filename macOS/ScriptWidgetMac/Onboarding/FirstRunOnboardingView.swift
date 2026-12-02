@@ -83,6 +83,7 @@ enum MacOnboardingOpenRequest {
 }
 
 struct FirstRunOnboardingView: View {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     @Environment(\.dismiss) private var dismiss
 
     private let progressStore: MacOnboardingProgressStore
@@ -176,7 +177,8 @@ struct FirstRunOnboardingView: View {
                 Label(step.title, systemImage: step.symbol)
                     .font(.largeTitle.weight(.bold))
                     .foregroundStyle(.primary)
-                Text(step.subtitle)
+                Text(step == .edit && !aiStorefront.allowsAI
+                     ? "Change JSX with completion, diagnostics, and formatting." : step.subtitle)
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -225,9 +227,11 @@ struct FirstRunOnboardingView: View {
                     .foregroundStyle(.orange)
             }
 
-            Text("Prefer another starting point? Use New from Template at any time, or Generate with AI after configuring a provider.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+            if aiStorefront.allowsAI {
+                Text("Prefer another starting point? Use New from Template at any time, or Generate with AI after configuring a provider.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 

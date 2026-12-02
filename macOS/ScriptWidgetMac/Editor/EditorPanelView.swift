@@ -22,6 +22,7 @@ struct EditorPanelTabLabel: View {
 
 
 struct EditorPanelView: View {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     let scriptModel: ScriptModel
     let configuration: StudioWidgetConfiguration
     var editorID = UUID()
@@ -42,8 +43,10 @@ struct EditorPanelView: View {
             WidgetConfigurationView(scriptModel: scriptModel, configuration: configuration)
                 .tabItem({ EditorPanelTabLabel(imageName: "slider.horizontal.3", label: "Config") })
 
-            StudioCopilotView(scriptModel: scriptModel, editorID: editorID, documentID: documentID)
-                .tabItem({ EditorPanelTabLabel(imageName: "sparkles", label: "Copilot") })
+            if aiStorefront.allowsAI {
+                StudioCopilotView(scriptModel: scriptModel, editorID: editorID, documentID: documentID)
+                    .tabItem({ EditorPanelTabLabel(imageName: "sparkles", label: "Copilot") })
+            }
         }
         .padding(.top, 4)
         .background(Color(nsColor: .controlBackgroundColor))

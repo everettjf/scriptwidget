@@ -42,6 +42,7 @@ struct AIChatResult {
 }
 
 enum AIClientError: LocalizedError, Equatable {
+    case storefrontUnavailable
     case missingAPIKey
     case invalidAPIKey
     case invalidBaseURL(String)
@@ -53,6 +54,8 @@ enum AIClientError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
+        case .storefrontUnavailable:
+            return "AI is unavailable in this App Store region."
         case .missingAPIKey:
             return "API key is not set. Open Settings → AI to configure it."
         case .invalidAPIKey:
@@ -89,10 +92,14 @@ final class AINoRedirectDelegate: NSObject, URLSessionTaskDelegate {
 }
 
 actor AIClient {
-    static let shared = AIClient()
+    static let shared = AIClient(allowsRequests: { await AIStorefront.shared.resolve() })
     private let session: URLSession
+    private let allowsRequests: @Sendable () async -> Bool
 
-    init(session: URLSession = .shared) { self.session = session }
+    init(session: URLSession = .shared, allowsRequests: @escaping @Sendable () async -> Bool = { true }) {
+        self.session = session
+        self.allowsRequests = allowsRequests
+    }
 
     static let anthropicVersion = "2023-06-01"
     /// Room for a full widget plus the model's own reasoning.
@@ -101,6 +108,8 @@ actor AIClient {
     static let maximumResponseBytes = 4 * 1_048_576
 
     func chat(messages: [AIMessage], settings: AISettings) async throws -> AIChatResult {
+        guard await allowsRequests() else { throw AIClientError.storefrontUnavailable }
+        try Task.checkCancellation()
         if settings.providerKind == .applePrivateCloudCompute {
             return try await applePrivateCloudComputeChat(messages: messages, settings: settings)
         }
@@ -130,6 +139,8 @@ actor AIClient {
         settings: AISettings,
         onText: @escaping @Sendable (String) async -> Void
     ) async throws -> AIChatResult {
+        guard await allowsRequests() else { throw AIClientError.storefrontUnavailable }
+        try Task.checkCancellation()
         if settings.providerKind == .applePrivateCloudCompute {
             let result = try await applePrivateCloudComputeChat(messages: messages, settings: settings)
             await onText(result.content)
@@ -404,6 +415,8 @@ actor AIClient {
     }
 
     func availableModels(profile: AIProfile) async throws -> [String] {
+        guard await allowsRequests() else { throw AIClientError.storefrontUnavailable }
+        try Task.checkCancellation()
         guard let base = profile.endpointURL else { throw AIClientError.invalidBaseURL(profile.baseURL) }
         let isAnthropic = profile.providerKind == .anthropic
         guard profile.authMethod != .oauth || isAnthropic else {

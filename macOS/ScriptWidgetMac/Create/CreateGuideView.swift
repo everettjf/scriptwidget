@@ -50,6 +50,7 @@ class MacCreateGuideDataObject: ObservableObject {
 }
 
 struct CreateGuideView: View {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     @Environment(\.dismiss) var dismiss
     @StateObject private var dataObject = MacCreateGuideDataObject()
 
@@ -119,7 +120,7 @@ struct CreateGuideView: View {
 
     private var aiAndBlankRow: some View {
         HStack(spacing: 12) {
-            aiCard
+            if aiStorefront.allowsAI { aiCard }
             blankCard
             galleryCard
         }

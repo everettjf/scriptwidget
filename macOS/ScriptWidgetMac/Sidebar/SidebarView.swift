@@ -11,6 +11,7 @@ import SwiftUI
 
 
 struct SidebarView: View {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     @ObservedObject var store: SharedAppStore
     // create
     @State private var createShowingSheet = false
@@ -58,6 +59,7 @@ struct SidebarView: View {
                 MacWidgetSetupGuideView()
             }
             .onReceive(NotificationCenter.default.publisher(for: AIGenerateWindowView.openRequestNotification)) { _ in
+                guard aiStorefront.allowsAI else { return }
                 if AISettingsStore.shared.load().isConfigured {
                     aiGenerateShowingSheet = true
                 } else {
@@ -88,14 +90,16 @@ struct SidebarView: View {
                 }
                 ToolbarItem(placement: .automatic) {
                     Menu {
-                        Button {
-                            if AISettingsStore.shared.load().isConfigured {
-                                aiGenerateShowingSheet = true
-                            } else {
-                                aiConfigAlertShown = true
+                        if aiStorefront.allowsAI {
+                            Button {
+                                if AISettingsStore.shared.load().isConfigured {
+                                    aiGenerateShowingSheet = true
+                                } else {
+                                    aiConfigAlertShown = true
+                                }
+                            } label: {
+                                Label("Generate with AI", systemImage: "wand.and.stars")
                             }
-                        } label: {
-                            Label("Generate with AI", systemImage: "wand.and.stars")
                         }
 
                         Button {

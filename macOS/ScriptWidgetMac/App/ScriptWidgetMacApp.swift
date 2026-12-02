@@ -26,6 +26,7 @@ struct ScriptWidgetAppShortcuts: AppShortcutsProvider {
 
 @main
 struct ScriptWidgetMacApp: App {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     @FocusedValue(\.studioEditorTarget) private var editorTarget
 
 
@@ -73,15 +74,17 @@ struct ScriptWidgetMacApp: App {
             CommandGroup(after: .newItem) {
                 Button("Desktop Tools…") { DesktopToolsWindow.shared.show(.launcher) }
 
-                Button("Generate Widget with AI...") {
-                    NotificationCenter.default.post(name: AIGenerateWindowView.openRequestNotification, object: nil)
-                }.keyboardShortcut("n", modifiers: [.command, .shift])
+                if aiStorefront.allowsAI {
+                    Button("Generate Widget with AI...") {
+                        NotificationCenter.default.post(name: AIGenerateWindowView.openRequestNotification, object: nil)
+                    }.keyboardShortcut("n", modifiers: [.command, .shift])
 
-                Button("Manage Skills...") {
-                    NotificationCenter.default.post(name: SkillManagerOpenRequest.notification, object: nil)
-                }.keyboardShortcut("k", modifiers: [.command, .shift])
+                    Button("Manage Skills...") {
+                        NotificationCenter.default.post(name: SkillManagerOpenRequest.notification, object: nil)
+                    }.keyboardShortcut("k", modifiers: [.command, .shift])
+                }
 
-                Button("Widget & Skills Gallery...") {
+                Button(aiStorefront.allowsAI ? "Widget & Skills Gallery..." : "Widget Gallery...") {
                     NotificationCenter.default.post(name: GalleryOpenRequest.notification, object: nil)
                 }.keyboardShortcut("g", modifiers: [.command, .shift])
 
@@ -266,14 +269,17 @@ private struct BatchPreviewView: View {
 }
 
 private struct ScriptWidgetMacSettingsView: View {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     @State private var showingStorageReview = false
     @State private var showingLibraries = false
     var body: some View {
         TabView {
-            SettingAIView()
-                .tabItem {
-                    Label("AI", systemImage: "sparkles")
-                }
+            if aiStorefront.allowsAI {
+                SettingAIView()
+                    .tabItem {
+                        Label("AI", systemImage: "sparkles")
+                    }
+            }
 
             NavigationStack { ScriptWidgetActionDirectoryView() }
                 .frame(minWidth:520,minHeight:400)

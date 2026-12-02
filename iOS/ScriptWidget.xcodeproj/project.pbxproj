@@ -53,6 +53,7 @@
 		A102000200000000000000B0 /* AIReferenceSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A101000200000000000000B0 /* AIReferenceSnapshot.swift */; };
 		A102000300000000000000B0 /* PromptBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A101000300000000000000B0 /* PromptBuilder.swift */; };
 		A102000400000000000000B0 /* AIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A101000400000000000000B0 /* AIClient.swift */; };
+		A102001F00000000000000B0 /* AIStorefront.swift in Sources */ = {isa = PBXBuildFile; fileRef = A101001F00000000000000B0 /* AIStorefront.swift */; };
 		A102000500000000000000B0 /* AgentRuntimeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A101000500000000000000B0 /* AgentRuntimeBridge.swift */; };
 		A102000600000000000000B0 /* AgentLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = A101000600000000000000B0 /* AgentLoop.swift */; };
 		A102000700000000000000B0 /* AIGenerateSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A101000700000000000000B0 /* AIGenerateSession.swift */; };
@@ -559,6 +560,7 @@
 		A101000200000000000000B0 /* AIReferenceSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIReferenceSnapshot.swift; sourceTree = "<group>"; };
 		A101000300000000000000B0 /* PromptBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptBuilder.swift; sourceTree = "<group>"; };
 		A101000400000000000000B0 /* AIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIClient.swift; sourceTree = "<group>"; };
+		A101001F00000000000000B0 /* AIStorefront.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIStorefront.swift; sourceTree = "<group>"; };
 		A101000500000000000000B0 /* AgentRuntimeBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentRuntimeBridge.swift; sourceTree = "<group>"; };
 		A101000600000000000000B0 /* AgentLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentLoop.swift; sourceTree = "<group>"; };
 		A101000700000000000000B0 /* AIGenerateSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIGenerateSession.swift; sourceTree = "<group>"; };
@@ -970,6 +972,7 @@
 				A101000200000000000000B0 /* AIReferenceSnapshot.swift */,
 				A101000300000000000000B0 /* PromptBuilder.swift */,
 				A101000400000000000000B0 /* AIClient.swift */,
+				A101001F00000000000000B0 /* AIStorefront.swift */,
 				A101000500000000000000B0 /* AgentRuntimeBridge.swift */,
 				A101000600000000000000B0 /* AgentLoop.swift */,
 				A101000700000000000000B0 /* AIGenerateSession.swift */,
@@ -2113,6 +2116,7 @@
 				A102000200000000000000B0 /* AIReferenceSnapshot.swift in Sources */,
 				A102000300000000000000B0 /* PromptBuilder.swift in Sources */,
 				A102000400000000000000B0 /* AIClient.swift in Sources */,
+				A102001F00000000000000B0 /* AIStorefront.swift in Sources */,
 				A102000500000000000000B0 /* AgentRuntimeBridge.swift in Sources */,
 				A102000600000000000000B0 /* AgentLoop.swift in Sources */,
 				A102000700000000000000B0 /* AIGenerateSession.swift in Sources */,

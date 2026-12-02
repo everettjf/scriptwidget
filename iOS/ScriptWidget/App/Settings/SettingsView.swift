@@ -12,6 +12,7 @@ import CoreLocation
 import UIKit
 
 struct SettingsView: View {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     @Environment(\.dismiss) private var dismiss
     @State private var showingAlert = false
     @State private var alertMessage = ""
@@ -45,8 +46,10 @@ struct SettingsView: View {
                     NavigationLink(destination: SettingTemplatesView()) {
                         Label("Templates", systemImage: "rectangle.stack")
                     }
-                    NavigationLink(destination: SettingAIView()) {
-                        Label("AI Providers", systemImage: "sparkles")
+                    if aiStorefront.allowsAI {
+                        NavigationLink(destination: SettingAIView()) {
+                            Label("AI Providers", systemImage: "sparkles")
+                        }
                     }
                 } header: {
                     Text("Studio")

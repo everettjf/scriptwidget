@@ -62,6 +62,7 @@ final class GalleryViewModel: ObservableObject {
 }
 
 struct ScriptWidgetGalleryView: View {
+    @ObservedObject private var aiStorefront = AIStorefront.shared
     @Environment(\.dismiss) private var dismiss
     @StateObject private var model: GalleryViewModel
     @State private var selectedID: String?
@@ -81,7 +82,7 @@ struct ScriptWidgetGalleryView: View {
     private var filteredItems: [GalleryItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return model.items.filter { item in
-            (kind == nil || item.kind == kind)
+            (aiStorefront.allowsAI ? (kind == nil || item.kind == kind) : item.kind == .widget)
                 && (query.isEmpty || ([item.name, item.summary, item.author] + item.tags).joined(separator: " ").lowercased().contains(query))
         }
     }
@@ -122,14 +123,16 @@ struct ScriptWidgetGalleryView: View {
 
     private var sidebar: some View {
         VStack(spacing: 0) {
-            Picker("Content", selection: $kind) {
-                Text("All").tag(GalleryItemKind?.none)
-                ForEach(GalleryItemKind.allCases) { value in
-                    Text(value.displayName).tag(Optional(value))
+            if aiStorefront.allowsAI {
+                Picker("Content", selection: $kind) {
+                    Text("All").tag(GalleryItemKind?.none)
+                    ForEach(GalleryItemKind.allCases) { value in
+                        Text(value.displayName).tag(Optional(value))
+                    }
                 }
+                .pickerStyle(.segmented)
+                .padding(10)
             }
-            .pickerStyle(.segmented)
-            .padding(10)
 
             Divider()
 
@@ -177,7 +180,10 @@ struct ScriptWidgetGalleryView: View {
             }
             .id(item.id)
         } else {
-            GalleryUnavailableView(title: "Select an Item", systemImage: "square.grid.2x2", message: "Choose a widget or Skill from the Gallery.")
+            GalleryUnavailableView(
+                title: "Select an Item", systemImage: "square.grid.2x2",
+                message: aiStorefront.allowsAI ? "Choose a widget or Skill from the Gallery." : "Choose a widget from the Gallery."
+            )
         }
     }
 }
