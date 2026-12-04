@@ -1,0 +1,5 @@
+ScriptWidget lets users create native widgets with JavaScript and JSX. No sign-in is required to test this update.
+
+To test this fix, create two widgets from built-in templates in Studio. Add two ScriptWidget widgets to the Home Screen and select a different script for each. Lock and unlock the device, then return to Studio and confirm that both projects remain in the list. The starter guide appears only after Studio confirms that the library is empty. When a package is temporarily unavailable, the extension can use its verified local copy and request an earlier refresh.
+
+Generative AI features are optional and are unavailable when the current App Store storefront is China mainland.

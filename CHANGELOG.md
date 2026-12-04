@@ -22,6 +22,11 @@ Notable user-visible changes are recorded here. ScriptWidget follows semantic ve
 - Linux 0.1.4: the management window lists Components and APIs as their own sidebar entries, as on Windows.
 - Continue expanded personal-data APIs, authenticated services/music and visual editing on the same release branch; M3–M5 remain in progress.
 
+## 27.2.11
+
+- Keep the Studio project list visible during temporary library interruptions and show the starter guide only after confirming that a library is empty.
+- Keep existing widgets available while unrelated projects are restored. Reuse a verified package capture between timeline planning and rendering, and retry transient failures sooner.
+
 ## Unreleased
 
 ### Mac

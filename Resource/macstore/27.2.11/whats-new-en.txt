@@ -1,0 +1,1 @@
+Fixed an issue that could interrupt desktop widgets while ScriptWidget restored a project. Studio keeps your widget list visible when the library is temporarily unavailable.

@@ -1,0 +1,3 @@
+ScriptWidget lets users create native widgets with JavaScript and JSX. No sign-in is required to test this update.
+
+To test this fix, create two widgets from built-in templates in Studio, then add two ScriptWidget widgets to the desktop and select a different script for each. In Studio's Data Access settings, refresh the selected library. Existing widget projects retain their records, and unrelated desktop widgets remain usable while projects are restored.
