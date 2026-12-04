@@ -37,8 +37,7 @@ struct ScriptWidgetWidgetElementRootView: View {
             timelineEnvironments: entry.timelineEnvironments,
             isDarkMode: colorScheme == .dark
         )
-        NSLog("!! will run script sync")
-        self.data.runScriptSync()
+        self.data.runScriptSync(read: entry.read)
     }
     
     @ViewBuilder

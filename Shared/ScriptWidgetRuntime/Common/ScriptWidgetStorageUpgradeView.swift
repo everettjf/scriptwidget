@@ -176,6 +176,7 @@ struct ScriptWidgetStorageUpgradeView: View {
 @MainActor
 final class ScriptWidgetLibraryLaunchModel: ObservableObject {
     static let shared = ScriptWidgetLibraryLaunchModel()
+    nonisolated static let projectsChanged = Notification.Name("ScriptWidgetLibraryProjectsChanged")
     private let factory: @Sendable () throws -> ScriptWidgetApplicationLibraryService
     private let cacheOnOpen: Bool
     private let recoveryChoices: @Sendable () -> [ScriptWidgetLibraryChoice]
@@ -186,6 +187,8 @@ final class ScriptWidgetLibraryLaunchModel: ObservableObject {
     @Published private(set) var isReady = false
     @Published private(set) var isOffline = false
     @Published private(set) var selectionID = "opening"
+    @Published private(set) var profileID: String?
+    @Published private(set) var hasVisibleProjects = false
     @Published private(set) var selectedRootPath: String?
     @Published private(set) var choices: [ScriptWidgetLibraryChoice] = []
     @Published private(set) var message: String?
@@ -225,11 +228,12 @@ final class ScriptWidgetLibraryLaunchModel: ObservableObject {
         defer { isDiscoveringRestoredPackages = false }
         let factory = self.factory
         do {
-            let session = try await Task.detached(priority: .utility, operation: {
+            let (session, changed) = try await Task.detached(priority: .utility, operation: {
                 let service = try factory()
-                return try service.refreshRestoredPackages() ?? service.open()
+                if let refreshed = try service.refreshRestoredPackages() { return (refreshed, true) }
+                return (try service.open(), false)
             }).value
-            if !isBusy, session.selection.activationID != selectionID || (session.sourceManager == nil) != isOffline {
+            if !isBusy, changed || session.selection.activationID != selectionID || (session.sourceManager == nil) != isOffline {
                 publish(session)
             }
         } catch {
@@ -293,6 +297,10 @@ final class ScriptWidgetLibraryLaunchModel: ObservableObject {
     private func publish(_ session: ScriptWidgetLibrarySession) {
         // A user-initiated switch may have completed while discovery awaited I/O.
         guard (try? session.validate()) != nil else { return }
+        let sameLibrary = profileID == session.selection.profile.id
+        let refreshExistingProjects = sameLibrary && hasVisibleProjects && session.sourceManager != nil
+        hasVisibleProjects = session.sourceManager != nil || (sameLibrary && hasVisibleProjects)
+        profileID = session.selection.profile.id
         selectionID = session.selection.activationID
         selectedRootPath = session.selection.profile.path
         isOffline = session.sourceManager == nil
@@ -300,6 +308,9 @@ final class ScriptWidgetLibraryLaunchModel: ObservableObject {
         message = nil
         ScriptWidgetDiagnosticLog.shared.record(.libraryOpen, outcome: isOffline ? .offline : .success,
             facts: .init(iCloud: session.selection.profile.isUsingICloud))
+        if refreshExistingProjects {
+            NotificationCenter.default.post(name: Self.projectsChanged, object: nil)
+        }
         if cacheOnOpen, let manager = session.sourceManager {
             Task.detached(priority: .utility) {
                 manager.precacheAllScripts()
@@ -389,8 +400,24 @@ struct ScriptWidgetLibraryLaunchView<Content: View>: View {
 
     var body: some View {
         Group {
-            if model.isReady {
-                content().id(model.selectionID).disabled(model.isBusy)
+            if model.hasVisibleProjects {
+                content().id(model.profileID).disabled(model.isBusy || model.isOffline)
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        if model.isOffline {
+                            HStack {
+                                Text("Your Library Is Offline").font(.subheadline)
+                                Spacer()
+                                Button("Try Again") { Task { await model.open() } }.disabled(model.isBusy)
+                                Button {
+                                    showingLibraries = true
+                                } label: {
+                                    Label("Choose Library", systemImage: "folder").labelStyle(.iconOnly)
+                                }
+                            }
+                            .padding(12)
+                            .background(.regularMaterial)
+                        }
+                    }
             } else if model.isBusy || model.message == nil && !model.isOffline {
                 VStack(spacing: 14) {
                     ProgressView("Opening Widget Library…")

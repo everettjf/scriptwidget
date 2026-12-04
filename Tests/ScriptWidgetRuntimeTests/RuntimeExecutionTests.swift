@@ -4497,12 +4497,12 @@ final class LibrarySessionExecutionTests: XCTestCase {
         XCTAssertThrowsError(try service.refresh())
         ScriptWidgetEditorPresence.unregister(lease)
         let refreshed = try service.refresh()
-        XCTAssertNotEqual(first.selection.activationID, refreshed.selection.activationID)
+        XCTAssertEqual(first.selection, refreshed.selection)
         XCTAssertEqual(try refreshed.capture(name: packageName).binding.ownerID, existing.binding.ownerID)
         XCTAssertEqual(try render(refreshed.capture(name: packageName)), "count:7")
         XCTAssertEqual(try render(refreshed.capture(name: name)), "empty")
         XCTAssertEqual(defaults.string(forKey: "script.\(name).count"), "unrelated legacy value")
-        XCTAssertThrowsError(try existing.validateIdentity())
+        XCTAssertNoThrow(try existing.validateIdentity())
     }
 
     func testBrowserEditingLibraryDiscoversNewNamesWithoutRetargetingOldNames() throws {
@@ -4642,6 +4642,8 @@ final class LibrarySessionExecutionTests: XCTestCase {
         XCTAssertEqual(current.binding.ownerID, historical.binding.ownerID)
         XCTAssertEqual(current.storageNamespace, historical.storageNamespace)
         XCTAssertEqual(try render(current), "count:7")
+        XCTAssertEqual(recovered.selection, first.selection)
+        XCTAssertNoThrow(try historical.validateIdentity())
         XCTAssertEqual(defaults.string(forKey: "script.\(packageName!).count"), "7")
         XCTAssertNil(try service.refreshRestoredPackages(), "An unchanged library must not rotate its activation")
         XCTAssertEqual(try service.open().selection, recovered.selection)
@@ -4664,6 +4666,28 @@ final class LibrarySessionExecutionTests: XCTestCase {
         let next = try XCTUnwrap(service.refreshRestoredPackages())
         XCTAssertEqual(try render(next.capture(name: "Pending")), "downloaded")
         XCTAssertEqual(try render(next.capture(name: packageName)), "count:7")
+    }
+
+    func testInterruptedRestoredProjectLeavesOtherWidgetAndItsCacheAvailable() throws {
+        enum Interruption: Error { case afterJournal }
+        let service = applicationService(), first = try service.open()
+        let current = try first.capture(name: packageName)
+        _ = try build(first)
+        let late = library.appendingPathComponent("Restored")
+        try FileManager.default.createDirectory(at: late, withIntermediateDirectories: true)
+        try Data("$render(<text>restored</text>);".utf8).write(to: late.appendingPathComponent("main.jsx"))
+
+        XCTAssertThrowsError(try service.refreshRestoredPackages { throw Interruption.afterJournal })
+        XCTAssertEqual(try profiles.readySelection(), first.selection)
+        XCTAssertThrowsError(try first.capture(name: "Restored"))
+        XCTAssertNoThrow(try current.validateIdentity())
+        XCTAssertEqual(try render(first.capture(name: packageName, cacheOnly: true)), "count:7")
+
+        let recovered = try XCTUnwrap(service.refreshRestoredPackages())
+        XCTAssertEqual(recovered.selection, first.selection)
+        XCTAssertEqual(try render(recovered.capture(name: "Restored")), "restored")
+        XCTAssertEqual(try render(recovered.capture(name: packageName)), "count:7")
+        XCTAssertNil(try service.refreshRestoredPackages())
     }
 
     func testAutomaticRecoveryWaitsForNestedResourcesAndSkipsSymlinkPackages() throws {
@@ -4724,13 +4748,17 @@ final class LibrarySessionExecutionTests: XCTestCase {
         let model = ScriptWidgetLibraryLaunchModel(cacheOnOpen: false, factory: { service })
         await model.open()
         let previous = model.selectionID
+        let profile = model.profileID
         let late = library.appendingPathComponent("Restored")
         try FileManager.default.createDirectory(at: late, withIntermediateDirectories: true)
         try Data("$render(<text>restored</text>);".utf8).write(to: late.appendingPathComponent("main.jsx"))
+        let refresh = expectation(forNotification: ScriptWidgetLibraryLaunchModel.projectsChanged, object: nil)
         await model.refreshRestoredPackages()
+        await fulfillment(of: [refresh], timeout: 1)
         XCTAssertTrue(model.isReady)
         XCTAssertNil(model.message)
-        XCTAssertNotEqual(model.selectionID, previous)
+        XCTAssertEqual(model.selectionID, previous)
+        XCTAssertEqual(model.profileID, profile)
         XCTAssertEqual(try render(service.open().capture(name: "Restored")), "restored")
         let current = model.selectionID
         await model.refreshRestoredPackages()
@@ -4818,6 +4846,26 @@ final class LibrarySessionExecutionTests: XCTestCase {
         let next = model.selectionID
         await model.open()
         XCTAssertEqual(model.selectionID, next)
+    }
+
+    @MainActor
+    func testLaunchModelRetainsPreviouslyOpenedProjectsWhileTheSameLibraryIsOffline() async throws {
+        let service = applicationService()
+        let model = ScriptWidgetLibraryLaunchModel(cacheOnOpen: false, factory: { service })
+        await model.open()
+        let profile = model.profileID
+        XCTAssertNotNil(profile)
+        XCTAssertTrue(model.hasVisibleProjects)
+        let offline = root.appendingPathComponent("offline-library")
+        try FileManager.default.moveItem(at: library, to: offline)
+        await model.refreshRestoredPackages()
+        XCTAssertTrue(model.isOffline)
+        XCTAssertTrue(model.hasVisibleProjects)
+        XCTAssertEqual(model.profileID, profile)
+        try FileManager.default.moveItem(at: offline, to: library)
+        await model.refreshRestoredPackages()
+        XCTAssertTrue(model.isReady)
+        XCTAssertEqual(model.profileID, profile)
     }
 
     @MainActor
@@ -5132,6 +5180,50 @@ final class LibrarySessionExecutionTests: XCTestCase {
         XCTAssertEqual(widget.storageNamespace, activity.storageNamespace)
         XCTAssertEqual(try render(widget), "count:7")
         XCTAssertEqual(try render(activity), "count:7")
+    }
+
+    func testHomeTimelineUsesOneCaptureAndRejectsItAfterLibrarySwitch() throws {
+        _ = try start()
+        var reads = 0
+        let read = ScriptWidgetHomeTimelineRead.read(name: packageName) { _ in
+            reads += 1
+            return try self.host()
+        }
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let scheduled = now.addingTimeInterval(3600)
+        XCTAssertEqual(read.plan(now: now, scheduledReload: scheduled).reloadAfter, scheduled)
+        XCTAssertEqual(try read.execution().snapshot?.binding.name, packageName)
+        XCTAssertEqual(reads, 1)
+        _ = try profiles.activate(root: other, isUsingICloud: false, allowSwitch: true)
+        XCTAssertThrowsError(try read.execution())
+    }
+
+    func testHomeTimelineRetriesUnavailablePackageAndKeepsInvalidPackagesClosed() throws {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let scheduled = now.addingTimeInterval(3600)
+        let unavailable = ScriptWidgetHomeTimelineRead.read(name: packageName) { _ in
+            throw ScriptWidgetStorageNamespaceError.inventoryRequired
+        }
+        XCTAssertEqual(unavailable.plan(now: now, scheduledReload: scheduled).reloadAfter, now.addingTimeInterval(300))
+        XCTAssertThrowsError(try unavailable.execution())
+        let invalid = ScriptWidgetHomeTimelineRead.read(name: packageName) { _ in
+            throw ScriptWidgetStorageNamespaceError.invalidRegistry
+        }
+        XCTAssertEqual(invalid.plan(now: now, scheduledReload: scheduled).reloadAfter, scheduled)
+        XCTAssertThrowsError(try invalid.execution())
+    }
+
+    func testHomeTimelineRejectsCapturedPermissionsAfterTheSourceManifestChanges() throws {
+        let session = try start(), manager = try XCTUnwrap(session.sourceManager)
+        let package = manager.getScriptPackage(packageName: packageName)
+        var manifest = WidgetPackageManifest.newProject(name: packageName)
+        manifest.permissions = [.storage]
+        XCTAssertTrue(package.writeManifest(manifest).0)
+        let read = ScriptWidgetHomeTimelineRead.read(name: packageName) { _ in try self.host() }
+        XCTAssertNoThrow(try read.execution())
+        manifest.permissions = []
+        XCTAssertTrue(package.writeManifest(manifest).0)
+        XCTAssertThrowsError(try read.execution())
     }
 
     func testActivityCacheCannotRestoreRevokedSourcePermissions() throws {

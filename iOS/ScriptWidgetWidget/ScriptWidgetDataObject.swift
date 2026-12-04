@@ -47,7 +47,7 @@ class ScriptWidgetDataObject : ObservableObject {
         return ScriptWidgetRuntimeElement(tagString: "text", props: nil, children: [info])
     }
     
-    func runScriptSync() {
+    func runScriptSync(read: ScriptWidgetHomeTimelineRead) {
         if self.scriptName.count == 0 {
             self.rootElement = createTextElement(info: "No script selected")
             return
@@ -58,12 +58,10 @@ class ScriptWidgetDataObject : ObservableObject {
         self.runtime = nil
         let execution: ScriptWidgetHostExecution
         do {
-            execution = try ScriptWidgetHostExecution.load(name: scriptName, cacheOnly: false)
+            execution = try read.execution()
             self.package = execution.package
         } catch {
-            let message = (error as? ScriptWidgetHostReadError)?.message
-                ?? "Widget library unavailable. Open ScriptWidget to finish opening or migrating the library."
-            self.rootElement = createTextElement(info: message)
+            self.rootElement = createTextElement(info: ScriptWidgetHomeTimelineRead.message(for: error))
             return
         }
         let JSX = execution.source

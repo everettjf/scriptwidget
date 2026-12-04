@@ -707,6 +707,33 @@ enum ScriptWidgetStorageNamespaces {
         }
     }
 
+    /// Register an already-present directory in a ready library. Reuse the
+    /// installation journal so only this name is fenced until both indexes agree.
+    static func adoptRestoredSource(name: String, location: String, receipt: ScriptWidgetStoragePublicationReceipt,
+                                    container: URL, defaults: any ScriptWidgetStorageBackend,
+                                    inspect: (ScriptWidgetStoragePublicationReceipt) throws -> ScriptWidgetStoragePublicationState,
+                                    checkpoint: () throws -> Void) throws -> Bool {
+        let name = try canonicalName(name)
+        guard validLocation(location), receipt.inode > 0 else { throw ScriptWidgetStorageNamespaceError.invalidName }
+        return try coordinated(container: container, defaults: defaults) {
+            try requireNoInstallation(defaults)
+            guard let index = try load(defaults), index.phase == "ready" else { throw ScriptWidgetStorageNamespaceError.inventoryRequired }
+            guard try inspect(receipt) == .matching else { throw ScriptWidgetStorageNamespaceError.conflict }
+            let previous = index.owners.first { $0.active && $0.name == name }
+            if let previous, try directories(defaults).entries.contains(where: {
+                $0.ownerID == previous.id && $0.name == name && $0.role == .source && $0.location == location && $0.receipt == receipt
+            }) { return false }
+            guard index.owners.count < maximumOwners else { throw ScriptWidgetStorageNamespaceError.limitExceeded }
+            let owner = ScriptWidgetStorageOwner(name: name, id: uuid(), active: false, legacyName: "")
+            let ticket = ScriptWidgetStorageInstallation(formatVersion: 1, location: location, owner: owner, previousOwnerID: previous?.id, receipt: receipt)
+            try saveInstallation(ticket, defaults)
+            try checkpoint()
+            let result = try finishInstallation(ticket, state: inspect(receipt), defaults)
+            guard case .committed = result else { throw ScriptWidgetStorageNamespaceError.conflict }
+            return true
+        }
+    }
+
     private static func relocation(_ store: any ScriptWidgetStorageBackend) throws -> ScriptWidgetStorageRelocation? {
         guard let raw = try store.readValue(forKey: relocationKey) else { return nil }
         guard let data = raw as? Data, data.count <= 4096,

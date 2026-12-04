@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 struct ScriptWidgetStorageLibraryProfile: Codable, Equatable, Sendable {
     let id: String
@@ -257,21 +258,24 @@ final class ScriptWidgetStorageProfiles: @unchecked Sendable {
     @discardableResult
     func activate(root: URL, isUsingICloud: Bool, allowSwitch: Bool = false,
                   recovering: Bool = false,
-                  automaticCandidates: [String: ScriptWidgetStoragePublicationReceipt]? = nil,
                   checkpoint: (String) throws -> Void = { _ in }) throws -> ScriptWidgetPackageStorageContext {
-        guard let result = ScriptWidgetStorageLock.withExclusiveAccess(container: container, namespace: "ScriptWidgetStorage.LibraryProfiles.v1.worker", operation: {
-            Result {
-                try ScriptWidgetDiagnosticLog.capture(.activation, facts: .init(iCloud: isUsingICloud)) {
-                    try self.performActivation(root: root, isUsingICloud: isUsingICloud, allowSwitch: allowSwitch, recovering: recovering, automaticCandidates: automaticCandidates, checkpoint: checkpoint)
-                }
+        try withActivationWorker {
+            try ScriptWidgetDiagnosticLog.capture(.activation, facts: .init(iCloud: isUsingICloud)) {
+                try self.performActivation(root: root, isUsingICloud: isUsingICloud, allowSwitch: allowSwitch,
+                                           recovering: recovering, checkpoint: checkpoint)
             }
+        }
+    }
+
+    func withActivationWorker<T>(_ operation: () throws -> T) throws -> T {
+        guard let result = ScriptWidgetStorageLock.withExclusiveAccess(container: container, namespace: "ScriptWidgetStorage.LibraryProfiles.v1.worker", operation: {
+            Result { try operation() }
         }) else { throw ScriptWidgetStorageNamespaceError.unavailable }
         return try result.get()
     }
 
     private func performActivation(root: URL, isUsingICloud: Bool, allowSwitch: Bool,
                                    recovering: Bool = false,
-                                   automaticCandidates: [String: ScriptWidgetStoragePublicationReceipt]? = nil,
                                    checkpoint: (String) throws -> Void) throws -> ScriptWidgetPackageStorageContext {
         let descriptor = try Self.source(root)
         let (profile, activation): (ScriptWidgetStorageLibraryProfile, String) = try coordinated {
@@ -338,14 +342,7 @@ final class ScriptWidgetStorageProfiles: @unchecked Sendable {
         let (index, bindings) = try ScriptWidgetStorageNamespaces.reviewState(container: container, defaults: store)
         let original = Dictionary(uniqueKeysWithValues: journal.original.map { ($0.name, $0.receipt) })
         let previousPlans = Dictionary(uniqueKeysWithValues: journal.plans.map { ($0.name, $0) })
-        if let automaticCandidates {
-            guard automaticCandidates.allSatisfy({ inventory.entries[$0.key] == $0.value }) else {
-                throw ScriptWidgetStorageNamespaceError.conflict
-            }
-        }
-        // Automatic recovery only adopts readable candidates from this scan.
-        // Incomplete downloads stay unbound so later checks can retry them.
-        journal.plans = inventory.entries.keys.filter { automaticCandidates == nil || automaticCandidates?[$0] != nil }.sorted().map { name in
+        journal.plans = inventory.entries.keys.sorted().map { name in
             let receipt = inventory.entries[name]!
             let owner = index.owners.first { $0.active && $0.name == name }
             let binding = bindings.first { $0.role == .source && $0.ownerID == owner?.id }
@@ -556,6 +553,7 @@ struct ScriptWidgetLibrarySession: Sendable {
         guard ScriptWidgetPackageName.isValid(name) else { throw ScriptWidgetStorageNamespaceError.invalidName }
         var sourceManifest: WidgetPackageManifest?
         var sourceHasManifest: Bool?
+        var waitingForSource = sourceManager == nil
         if let manager = sourceManager, let context = manager.storageContext {
             let directory = context.libraryRoot.appendingPathComponent(name)
             if ScriptWidgetMetadataFile.exists(directory) {
@@ -565,6 +563,7 @@ struct ScriptWidgetLibrarySession: Sendable {
                 _ = try context.boundDirectory(name: name, role: .source)
                 let package = manager.getScriptPackage(packageName: name)
                 let placeholders = try Self.hasPlaceholder(root: directory)
+                waitingForSource = placeholders
                 if ScriptWidgetMetadataFile.exists(package.manifestPath) {
                     guard let manifest = package.readManifest(), WidgetPackageManifestValidator.validate(manifest, package: package, checkEntryExists: false).isValid else {
                         throw ScriptWidgetStorageNamespaceError.invalidRegistry
@@ -583,7 +582,11 @@ struct ScriptWidgetLibrarySession: Sendable {
             }
         }
         guard let context = cacheManager.storageContext else { throw ScriptWidgetStorageNamespaceError.unavailable }
-        let snapshot = try ScriptWidgetExecutionSnapshot(name: name, role: .cache, context: context)
+        let snapshot: ScriptWidgetExecutionSnapshot
+        do { snapshot = try ScriptWidgetExecutionSnapshot(name: name, role: .cache, context: context) }
+        catch ScriptWidgetStorageNamespaceError.unregistered where waitingForSource {
+            throw ScriptWidgetStorageNamespaceError.unavailable
+        }
         if let sourceHasManifest {
             guard snapshot.package.hasManifest == sourceHasManifest else { throw ScriptWidgetStorageNamespaceError.conflict }
             if let sourceManifest {
@@ -593,6 +596,35 @@ struct ScriptWidgetLibrarySession: Sendable {
             }
         }
         return snapshot
+    }
+
+    /// Timeline entries share their captured files, but an older entry may no
+    /// longer be authorized by the current installation or source manifest.
+    func validatePresentation(_ snapshot: ScriptWidgetExecutionSnapshot) throws {
+        try snapshot.validateIdentity()
+        guard let source = sourceManager, let context = source.storageContext else {
+            guard !ScriptWidgetMetadataFile.exists(URL(fileURLWithPath: selection.profile.path)) else {
+                throw ScriptWidgetStorageNamespaceError.conflict
+            }
+            return
+        }
+        guard ScriptWidgetMetadataFile.exists(context.libraryRoot) else { return }
+        try context.validateLibraryRoot()
+        let name = snapshot.binding.name
+        let directory = context.libraryRoot.appendingPathComponent(name)
+        guard ScriptWidgetMetadataFile.exists(directory) else { return }
+        let sourceBinding = try context.boundDirectory(name: name, role: .source)
+        guard sourceBinding.ownerID == snapshot.binding.ownerID else { throw ScriptWidgetStorageNamespaceError.conflict }
+        let package = source.getScriptPackage(packageName: name)
+        if ScriptWidgetMetadataFile.exists(package.manifestPath) {
+            guard let current = package.readManifest(),
+                  WidgetPackageManifestValidator.validate(current, package: package, checkEntryExists: false).isValid else {
+                throw ScriptWidgetStorageNamespaceError.invalidRegistry
+            }
+            guard current == snapshot.package.readManifest() else { throw ScriptWidgetStorageNamespaceError.conflict }
+        } else if !ScriptWidgetMetadataFile.exists(directory.appendingPathComponent(".widget.json.icloud")) {
+            guard !snapshot.package.hasManifest else { throw ScriptWidgetStorageNamespaceError.conflict }
+        }
     }
 
     static func hasPlaceholder(root: URL) throws -> Bool {
@@ -627,6 +659,15 @@ struct ScriptWidgetHostExecution {
     let package: ScriptWidgetPackage
     let source: String
     let snapshot: ScriptWidgetExecutionSnapshot?
+    let validatePresentation: () throws -> Void
+
+    init(package: ScriptWidgetPackage, source: String, snapshot: ScriptWidgetExecutionSnapshot?,
+         validatePresentation: @escaping () throws -> Void = {}) {
+        self.package = package
+        self.source = source
+        self.snapshot = snapshot
+        self.validatePresentation = validatePresentation
+    }
 
     static func names(in session: ScriptWidgetLibrarySession) throws -> [String] {
         var names = Set<String>()
@@ -676,7 +717,9 @@ struct ScriptWidgetHostExecution {
         guard ScriptWidgetPackageName.isValid(name) else { throw ScriptWidgetStorageNamespaceError.invalidName }
         if let session = try activeSession(container: container) {
             let captured = try session.capture(name: name, cacheOnly: cacheOnly)
-            return Self(package: captured.package, source: captured.source, snapshot: captured)
+            return Self(package: captured.package, source: captured.source, snapshot: captured) {
+                try session.validatePresentation(captured)
+            }
         }
         try ScriptWidgetStorageProfiles.validateLegacyExecution(container: container)
         let package = legacyPackage()
@@ -688,13 +731,85 @@ struct ScriptWidgetHostExecution {
             throw ScriptWidgetHostReadError(message: message)
         }
         try ScriptWidgetStorageProfiles.validateLegacyExecution(container: container)
-        return Self(package: package, source: source, snapshot: nil)
+        return Self(package: package, source: source, snapshot: nil) {
+            try ScriptWidgetStorageProfiles.validateLegacyExecution(container: container)
+        }
     }
 }
 
 struct ScriptWidgetHostReadError: LocalizedError {
     let message: String
     var errorDescription: String? { message }
+}
+
+/// Pass a single capture through planning and rendering. WidgetKit may keep
+/// timeline entries alive after their source files or library selection change.
+enum ScriptWidgetHomeTimelineRead {
+    case noSelection
+    case ready(ScriptWidgetHostExecution)
+    case unavailable(Error)
+
+    private static let log = Logger(subsystem: "com.everettjf.scriptwidget", category: "WidgetLibrary")
+
+    static func read(name: String?, load: (String) throws -> ScriptWidgetHostExecution = { try ScriptWidgetHostExecution.load(name: $0) }) -> Self {
+        guard let name, !name.isEmpty else { return .noSelection }
+        do { return .ready(try load(name)) }
+        catch {
+            let category = (error as? ScriptWidgetDiagnosticFailureProviding)?.diagnosticFailure.rawValue ?? "scriptUnavailable"
+            log.warning("Widget package read failed: \(category, privacy: .public)")
+            return .unavailable(error)
+        }
+    }
+
+    func plan(now: Date, scheduledReload: Date) -> ScriptWidgetTimelinePlan {
+        let schedule: WidgetPackageTimeline?
+        let reload: Date
+        switch self {
+        case .ready(let execution):
+            schedule = execution.package.readManifest().flatMap {
+                WidgetPackageManifestValidator.validate($0, package: execution.package, checkEntryExists: false).isValid ? $0.timeline : nil
+            }
+            reload = scheduledReload
+        case .unavailable(let error) where Self.isRetryable(error):
+            schedule = nil
+            reload = min(scheduledReload, now.addingTimeInterval(5 * 60))
+        case .noSelection, .unavailable:
+            schedule = nil
+            reload = scheduledReload
+        }
+        return ScriptWidgetTimelinePlan(schedule: schedule, now: now, fallbackReload: reload)
+    }
+
+    func execution() throws -> ScriptWidgetHostExecution {
+        switch self {
+        case .noSelection:
+            throw ScriptWidgetHostReadError(message: "No script selected")
+        case .ready(let execution):
+            try execution.validatePresentation()
+            return execution
+        case .unavailable(let error):
+            throw error
+        }
+    }
+
+    static func message(for error: Error) -> String {
+        if let readError = error as? ScriptWidgetHostReadError { return readError.message }
+        if isRetryable(error) { return "Widget is updating…" }
+        if (error as? ScriptWidgetStorageNamespaceError) == .reviewRequired {
+            return "Open ScriptWidget to review older records for this widget."
+        }
+        return "Widget unavailable. Open ScriptWidget to check its project."
+    }
+
+    private static func isRetryable(_ error: Error) -> Bool {
+        switch error {
+        case ScriptWidgetStorageNamespaceError.unavailable, ScriptWidgetStorageNamespaceError.inventoryRequired,
+             ScriptWidgetStorageNamespaceError.conflict, ScriptWidgetStorageFileError.unavailable:
+            true
+        default:
+            false
+        }
+    }
 }
 
 /// All application consumers resolve an already selected library. Only the
@@ -834,35 +949,40 @@ struct ScriptWidgetApplicationLibraryService: Sendable {
     /// Application-only recovery of directories delivered after initial opening.
     /// Existing bindings and records remain authoritative. A replaced directory
     /// receives a fresh owner through the same journaled adoption as a rescan.
-    func refreshRestoredPackages() throws -> ScriptWidgetLibrarySession? {
+    func refreshRestoredPackages(includeIncomplete: Bool = false, checkpoint: () throws -> Void = {}) throws -> ScriptWidgetLibrarySession? {
         try ScriptWidgetEditorPresence.withoutEditors {
             let previous = try? profiles.readySelection()
             let session = try open()
             guard let context = session.sourceManager?.storageContext else { return nil }
-            let inventory = try ScriptWidgetLibraryInventory.capture(context: context, isUsingICloud: session.selection.profile.isUsingICloud)
-            let (index, bindings) = try ScriptWidgetStorageNamespaces.reviewState(container: context.container, defaults: context.defaults)
-            let activeOwners = Set(index.owners.filter(\.active).map(\.id))
-            let registered = Dictionary(uniqueKeysWithValues: bindings.filter {
-                $0.role == .source && $0.location == context.locationIdentifier && activeOwners.contains($0.ownerID)
-            }.map { ($0.name, $0.receipt) })
-            var candidates: [String: ScriptWidgetStoragePublicationReceipt] = [:]
-            for (name, receipt) in inventory.entries {
-                if registered[name] == receipt { continue }
-                let package = ScriptWidgetPackage(path: context.libraryRoot.appendingPathComponent(name), readonly: true)
-                guard let hasPlaceholder = try? ScriptWidgetLibrarySession.hasPlaceholder(root: package.path) else { continue }
-                if hasPlaceholder {
-                    if session.selection.profile.isUsingICloud {
-                        try? FileManager.default.startDownloadingUbiquitousItem(at: package.path)
+            return try profiles.withActivationWorker {
+                try session.validate()
+                let installation = try context.recoverInstallation()
+                let relocation = try context.recoverRelocation()
+                let replacement = try context.recoverReplacement()
+                var changed = previous != session.selection || installation != .none || relocation != .none || replacement != .none
+                let inventory = try ScriptWidgetLibraryInventory.capture(context: context, isUsingICloud: session.selection.profile.isUsingICloud)
+                let (index, bindings) = try ScriptWidgetStorageNamespaces.reviewState(container: context.container, defaults: context.defaults)
+                let activeOwners = Set(index.owners.filter(\.active).map(\.id))
+                let registered = Dictionary(uniqueKeysWithValues: bindings.filter {
+                    $0.role == .source && $0.location == context.locationIdentifier && activeOwners.contains($0.ownerID)
+                }.map { ($0.name, $0.receipt) })
+                for (name, receipt) in inventory.entries.sorted(by: { $0.key < $1.key }) {
+                    if registered[name] == receipt { continue }
+                    if !includeIncomplete {
+                        let package = ScriptWidgetPackage(path: context.libraryRoot.appendingPathComponent(name), readonly: true)
+                        guard let hasPlaceholder = try? ScriptWidgetLibrarySession.hasPlaceholder(root: package.path) else { continue }
+                        if hasPlaceholder {
+                            if session.selection.profile.isUsingICloud {
+                                try? FileManager.default.startDownloadingUbiquitousItem(at: package.path)
+                            }
+                            continue
+                        }
+                        guard package.readMainFileResult().content != nil else { continue }
                     }
-                    continue
+                    if try context.adoptRestoredSource(name: name, receipt: receipt, checkpoint: checkpoint) { changed = true }
                 }
-                guard package.readMainFileResult().content != nil else { continue }
-                candidates[name] = receipt
+                return changed ? session : nil
             }
-            guard !candidates.isEmpty else { return previous == session.selection ? nil : session }
-            _ = try profiles.activate(root: context.libraryRoot, isUsingICloud: session.selection.profile.isUsingICloud,
-                                      automaticCandidates: candidates)
-            return try ScriptWidgetLibrarySession(profiles: profiles)
         }
     }
 
@@ -891,15 +1011,9 @@ struct ScriptWidgetApplicationLibraryService: Sendable {
         return result
     }
 
-    /// Native Files/iCloud rescan. It rotates the execution activation but
-    /// preserves owners whose bound directories have not changed.
+    /// Native Files/iCloud rescan also registers incomplete directories.
     func refresh() throws -> ScriptWidgetLibrarySession {
-        try ScriptWidgetEditorPresence.withoutEditors {
-            guard (try? profiles.readySelection()) != nil else { return try open() }
-            let selected = try profiles.readySelection()
-            return try ScriptWidgetLibrarySession.activate(profiles: profiles,
-                root: URL(fileURLWithPath: selected.profile.path), isUsingICloud: selected.profile.isUsingICloud)
-        }
+        try refreshRestoredPackages(includeIncomplete: true) ?? open()
     }
 
     func select(_ choice: ScriptWidgetLibraryChoice) throws -> ScriptWidgetLibrarySession {

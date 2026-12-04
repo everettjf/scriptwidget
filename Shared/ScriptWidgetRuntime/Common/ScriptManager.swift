@@ -271,6 +271,12 @@ final class ScriptWidgetPackageStorageContext: @unchecked Sendable {
         }
     }
 
+    func adoptRestoredSource(name: String, receipt: ScriptWidgetStoragePublicationReceipt, checkpoint: () throws -> Void) throws -> Bool {
+        try requireSameRoot()
+        return try ScriptWidgetStorageNamespaces.adoptRestoredSource(name: name, location: locationIdentifier, receipt: receipt,
+            container: container, defaults: defaults, inspect: { try self.inspect(name: name, receipt: $0) }, checkpoint: checkpoint)
+    }
+
     @discardableResult
     func recoverRelocation() throws -> ScriptWidgetStorageRelocationRecovery {
         try requireSameRoot()
@@ -991,13 +997,19 @@ final class ScriptManager: @unchecked Sendable {
     }
     
     func listScripts() -> [ScriptModel] {
-        guard unavailableReason == nil else { return [] }
-        if let storageContext, (try? storageContext.validateLibraryRoot()) == nil { return [] }
-        let models = ScriptManager.listScriptsInDirectory(dirPath: self.scriptDirectory, readonly: false)
-        guard storageContext != nil else { return models }
-        return models.map { ScriptModel(package: getScriptPackage(packageName: $0.name)) }
+        (try? readScriptList()) ?? []
     }
     
+    func readScriptList() throws -> [ScriptModel] {
+        guard unavailableReason == nil else { throw ScriptWidgetStorageNamespaceError.unavailable }
+        try storageContext?.validateLibraryRoot()
+        let models = try Self.readScriptsInDirectory(dirPath: scriptDirectory, readonly: false)
+        guard let storageContext else { return models }
+        let managed = models.map { ScriptModel(package: getScriptPackage(packageName: $0.name)) }
+        try storageContext.validateLibraryRoot()
+        return managed
+    }
+
     func asyncListScripts() async -> [ScriptModel] {
         guard unavailableReason == nil else { return [] }
         let directory = scriptDirectory, context = storageContext
@@ -1024,9 +1036,13 @@ final class ScriptManager: @unchecked Sendable {
     
     
     static func listScriptsInDirectory(dirPath: URL, readonly: Bool) -> [ScriptModel] {
+        (try? readScriptsInDirectory(dirPath: dirPath, readonly: readonly)) ?? []
+    }
+
+    private static func readScriptsInDirectory(dirPath: URL, readonly: Bool) throws -> [ScriptModel] {
         var models = [ScriptModel]()
         guard !ScriptWidgetMetadataFile.isLink(dirPath.deletingLastPathComponent()),
-              let items = ScriptWidgetPackageFiles.list(root: dirPath) else { return [] }
+              let items = ScriptWidgetPackageFiles.list(root: dirPath) else { throw ScriptWidgetStorageNamespaceError.unavailable }
         for (_, packageName) in items.enumerated() {
             guard ScriptWidgetPackageName.isValid(packageName),
                   let packagePath = ScriptWidgetPackageFiles.safeURL(root: dirPath, relative: packageName, allowMissing: false) else { continue }
@@ -1597,17 +1613,26 @@ extension ScriptManager {
 /// change package discovery, ordering, iCloud, or local fallback behavior.
 protocol ScriptPackageListing {
     func listScripts() -> [ScriptModel]
+    func readScriptList() throws -> [ScriptModel]
+}
+
+extension ScriptPackageListing {
+    func readScriptList() throws -> [ScriptModel] { listScripts() }
 }
 
 struct DefaultScriptPackageRepository: ScriptPackageListing {
-    private let manager: ScriptManager
+    private let manager: ScriptManager?
 
-    init(manager: ScriptManager = sharedScriptManager) {
+    init(manager: ScriptManager? = nil) {
         self.manager = manager
     }
 
     func listScripts() -> [ScriptModel] {
-        manager.listScripts()
+        (manager ?? sharedScriptManager).listScripts()
+    }
+
+    func readScriptList() throws -> [ScriptModel] {
+        try (manager ?? sharedScriptManager).readScriptList()
     }
 }
 

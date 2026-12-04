@@ -26,7 +26,7 @@ class SharedAppStore: ObservableObject {
     }
     
     private func addObserver() {
-        observers = [Self.scriptCreateNotification, GalleryInstaller.changedNotification].map { name in
+        observers = [Self.scriptCreateNotification, GalleryInstaller.changedNotification, ScriptWidgetLibraryLaunchModel.projectsChanged].map { name in
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 self?.reloadUserScripts()
             }
@@ -41,9 +41,9 @@ class SharedAppStore: ObservableObject {
         reloadGeneration += 1
         let generation = reloadGeneration
         DispatchQueue.global().async { [self] in
-            let items = packages.listScripts()
+            let items = try? ScriptWidgetDiagnosticLog.capture(.projectList) { try packages.readScriptList() }
             DispatchQueue.main.async {
-                guard generation == self.reloadGeneration else { return }
+                guard let items, generation == self.reloadGeneration else { return }
                 self.scriptModels = items
             }
         }

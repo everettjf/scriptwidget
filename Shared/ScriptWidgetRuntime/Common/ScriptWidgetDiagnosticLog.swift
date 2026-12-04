@@ -30,7 +30,7 @@ final class ScriptWidgetDiagnosticLog: @unchecked Sendable {
         case applicationStart, libraryOpen, libraryChoices, libraryRefresh, librarySelect, restoredPackages
         case appGroupAccess, iCloudAccess, privateStoreOpen, profileIndexRead, profileStoreOpen
         case sourceReceipt, sourceIdentity, cacheOpen, sourceOpen, activation, preparing, inventory, planned, ready
-        case exportLogs, logRead
+        case exportLogs, logRead, projectList
         case deleteProject, deleteCleanup
     }
     enum Outcome: String, Codable { case started, success, failure, offline }

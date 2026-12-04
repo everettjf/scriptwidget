@@ -1680,7 +1680,7 @@ final class PackageListRefreshTests: XCTestCase {
 #if os(macOS)
         let publisher = store.$scriptModels
 #else
-        let publisher = store.$models
+        let publisher = store.$listState.map(\.models)
 #endif
         let subscription = publisher.sink { items in
             if items.map(\.name) == ["Latest"] { latestPublished.fulfill() }
@@ -1709,6 +1709,46 @@ final class PackageListRefreshTests: XCTestCase {
         XCTAssertEqual(store.models.map(\.name), ["Latest"])
 #endif
     }
+
+#if os(iOS)
+    func testStudioKeepsPreviousListUntilAnEmptyReadSucceeds() throws {
+        final class Listing: ScriptPackageListing {
+            private let lock = NSLock()
+            private var results: [Result<[ScriptModel], Error>]
+
+            init(_ results: [Result<[ScriptModel], Error>]) { self.results = results }
+            func listScripts() -> [ScriptModel] { [] }
+            func readScriptList() throws -> [ScriptModel] {
+                lock.lock(); defer { lock.unlock() }
+                return try results.removeFirst().get()
+            }
+        }
+
+        let model = ScriptModel(package: ScriptWidgetPackage(path: URL(fileURLWithPath: "/fixture/Existing")))
+        let listing = Listing([.success([model]), .failure(ScriptWidgetStorageNamespaceError.unavailable), .success([])])
+        let store = ScriptWidgetHomeViewDataObject(packages: listing)
+        if case .loading = store.listState {} else { XCTFail("Initial listing must be pending") }
+        let first = expectation(description: "Existing project displayed")
+        let retained = expectation(description: "Failed refresh retains existing project")
+        let empty = expectation(description: "Successful empty read published")
+        let subscription = store.$listState.sink { state in
+            switch state {
+            case .ready(let models) where models.map(\.name) == ["Existing"]: first.fulfill()
+            case .unavailable(let models):
+                XCTAssertEqual(models.map(\.name), ["Existing"])
+                retained.fulfill()
+            case .ready(let models) where models.isEmpty: empty.fulfill()
+            default: break
+            }
+        }
+        defer { subscription.cancel() }
+        wait(for: [first], timeout: 2)
+        store.reload()
+        wait(for: [retained], timeout: 2)
+        store.reload()
+        wait(for: [empty], timeout: 2)
+    }
+#endif
 }
 
 private extension Data {

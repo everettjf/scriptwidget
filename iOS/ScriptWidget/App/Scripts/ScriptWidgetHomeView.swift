@@ -9,12 +9,26 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
+enum ScriptWidgetProjectListState {
+    case loading
+    case ready([ScriptModel])
+    case unavailable([ScriptModel])
+
+    var models: [ScriptModel] {
+        switch self {
+        case .loading: []
+        case .ready(let models), .unavailable(let models): models
+        }
+    }
+}
+
 class ScriptWidgetHomeViewDataObject : ObservableObject {
     public static let scriptCreateNotification = Notification.Name("ScriptWidgetHomeViewDataObjectNewScript")
     public static let scriptRenameNotification = Notification.Name("ScriptWidgetHomeViewDataObjectRenameScript")
     public static let scriptDeleteNotification = Notification.Name("ScriptWidgetHomeViewDataObjectDeleteScript")
     
-    @Published var models = [ScriptModel]()
+    @Published private(set) var listState = ScriptWidgetProjectListState.loading
+    var models: [ScriptModel] { listState.models }
 
     private let packages: any ScriptPackageListing
     private var observers: [NSObjectProtocol] = []
@@ -29,6 +43,7 @@ class ScriptWidgetHomeViewDataObject : ObservableObject {
             Self.scriptRenameNotification,
             Self.scriptDeleteNotification,
             GalleryInstaller.changedNotification,
+            ScriptWidgetLibraryLaunchModel.projectsChanged,
         ]
         observers = names.map { name in
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -41,14 +56,27 @@ class ScriptWidgetHomeViewDataObject : ObservableObject {
         observers.forEach(NotificationCenter.default.removeObserver)
     }
     
-    func reload() {
+    func reload(attempt: Int = 0) {
         reloadGeneration += 1
         let generation = reloadGeneration
         DispatchQueue.global().async { [self] in
-            let items = packages.listScripts()
+            let result = Result {
+                try ScriptWidgetDiagnosticLog.capture(.projectList) { try packages.readScriptList() }
+            }
             DispatchQueue.main.async {
                 guard generation == self.reloadGeneration else { return }
-                self.models = items
+                switch result {
+                case .success(let items):
+                    self.listState = .ready(items)
+                case .failure:
+                    self.listState = .unavailable(self.models)
+                    if attempt < 2 {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(1 << attempt)) { [weak self] in
+                            guard let self, generation == self.reloadGeneration else { return }
+                            self.reload(attempt: attempt + 1)
+                        }
+                    }
+                }
             }
         }
     }
@@ -56,6 +84,7 @@ class ScriptWidgetHomeViewDataObject : ObservableObject {
 
 struct ScriptWidgetHomeView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
     @State private var isShowingSettings: Bool = false
     @State private var isShowingCreateGuide: Bool = false
     @State private var createTemplatePath: [String] = []
@@ -195,6 +224,9 @@ struct ScriptWidgetHomeView: View {
         } detail: {
             HomeHelloView()
         }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { dataObject.reload() }
+        }
 #if DEBUG
         .onAppear {
             if ProcessInfo.processInfo.arguments.contains("-storeScreenshotGallery") {
@@ -206,7 +238,16 @@ struct ScriptWidgetHomeView: View {
     
     @ViewBuilder
     var content: some View {
-        if dataObject.models.isEmpty && searchText.isEmpty {
+        if case .loading = dataObject.listState {
+            ProgressView("Loading Widgets…")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if case .unavailable(let models) = dataObject.listState, models.isEmpty {
+            VStack(spacing: StudioDesign.standardSpacing) {
+                Text("Couldn’t Load Widgets").font(.headline)
+                Button("Try Again") { dataObject.reload() }.buttonStyle(.borderedProminent)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if case .ready(let models) = dataObject.listState, models.isEmpty && searchText.isEmpty {
             EmptyListBackgroundView()
         } else if filteredModels.isEmpty {
             VStack(spacing: StudioDesign.standardSpacing) {
@@ -296,6 +337,10 @@ struct ScriptWidgetHomeView: View {
                         Spacer()
                         Text("\(filteredModels.count)")
                             .monospacedDigit()
+                    }
+                } footer: {
+                    if case .unavailable = dataObject.listState {
+                        Text("Showing the last loaded list. Pull to refresh.")
                     }
                 }
             }

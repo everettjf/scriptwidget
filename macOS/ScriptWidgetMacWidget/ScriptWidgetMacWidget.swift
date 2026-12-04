@@ -16,7 +16,8 @@ struct ScriptWidgetTimelineProvider: AppIntentTimelineProvider {
     }
 
     func snapshot(for configuration: ScriptWidgetAppIntent, in context: Context) async -> ScriptWidgetTimelineEntry {
-        let entry = ScriptWidgetTimelineEntry(isPreview: context.isPreview, date: Date(), configuration: configuration)
+        let read = context.isPreview ? .noSelection : ScriptWidgetHomeTimelineRead.read(name: configuration.Script)
+        let entry = ScriptWidgetTimelineEntry(isPreview: context.isPreview, date: Date(), configuration: configuration, read: read)
         return entry
     }
 
@@ -24,16 +25,11 @@ struct ScriptWidgetTimelineProvider: AppIntentTimelineProvider {
         let now = Date()
         let offset = (configuration.Frequency ?? .hours_1).refreshOffset
         let fallback = Calendar.current.date(byAdding: offset.component, value: offset.value, to: now) ?? now.addingTimeInterval(3_600)
-        let execution = try? ScriptWidgetHostExecution.load(name: configuration.Script ?? "")
-        let schedule = execution.flatMap { captured in
-            captured.package.readManifest().flatMap {
-                WidgetPackageManifestValidator.validate($0, package: captured.package, checkEntryExists: false).isValid ? $0.timeline : nil
-            }
-        }
-        let plan = ScriptWidgetTimelinePlan(schedule: schedule, now: now, fallbackReload: fallback)
+        let read = ScriptWidgetHomeTimelineRead.read(name: configuration.Script)
+        let plan = read.plan(now: now, scheduledReload: fallback)
         let entries = plan.entries.map {
             ScriptWidgetTimelineEntry(isPreview: false, date: $0.date, configuration: configuration,
-                                      timelineEnvironments: $0.environments(timeZone: plan.timeZone))
+                                      timelineEnvironments: $0.environments(timeZone: plan.timeZone), read: read)
         }
         return Timeline(entries: entries, policy: .after(plan.reloadAfter))
     }
@@ -60,6 +56,7 @@ struct ScriptWidgetTimelineEntry: TimelineEntry {
     let date: Date
     let configuration: ScriptWidgetAppIntent
     var timelineEnvironments: [String: String] = [:]
+    var read: ScriptWidgetHomeTimelineRead = .noSelection
 }
 
 class ScriptWidgetDataObject : ObservableObject {
@@ -99,7 +96,7 @@ class ScriptWidgetDataObject : ObservableObject {
         return ScriptWidgetRuntimeElement(tagString: "text", props: nil, children: [info])
     }
     
-    func runScriptSync() {
+    func runScriptSync(read: ScriptWidgetHomeTimelineRead) {
         if self.scriptName.count == 0 {
             self.rootElement = createTextElement(info: "No script selected")
             return
@@ -110,12 +107,10 @@ class ScriptWidgetDataObject : ObservableObject {
         self.runtime = nil
         let execution: ScriptWidgetHostExecution
         do {
-            execution = try ScriptWidgetHostExecution.load(name: scriptName, cacheOnly: false)
+            execution = try read.execution()
             self.package = execution.package
         } catch {
-            let message = (error as? ScriptWidgetHostReadError)?.message
-                ?? "Widget library unavailable. Open ScriptWidget to finish opening or migrating the library."
-            self.rootElement = createTextElement(info: message)
+            self.rootElement = createTextElement(info: ScriptWidgetHomeTimelineRead.message(for: error))
             return
         }
         let JSX = execution.source
@@ -183,7 +178,7 @@ struct ScriptWidgetWidgetElementRootView: View {
             timelineEnvironments: entry.timelineEnvironments,
             isDarkMode: colorScheme == .dark
         )
-        data.runScriptSync()
+        data.runScriptSync(read: entry.read)
         self.data = data
     }
     
