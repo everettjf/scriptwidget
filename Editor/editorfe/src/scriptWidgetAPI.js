@@ -49,7 +49,16 @@ export const scriptWidgetAPI = {
     "Capsule": { "documentation": "Capsule shape.", "children": false, "properties": { "trim": { "type": "number|string" }, "stroke": { "type": "string" } } },
     "Ellipse": { "documentation": "Ellipse shape.", "children": false, "properties": { "trim": { "type": "number|string" }, "stroke": { "type": "string" } } },
     "Circle": { "documentation": "Circle shape.", "children": false, "properties": { "trim": { "type": "number|string" }, "stroke": { "type": "string" } } },
-    "Gauge": { "documentation": "Display a gauge or instrument.", "children": false, "properties": { "type": { "type": "string" }, "value": { "type": "number" }, "style": { "type": "enum", "values": ["circular", "linear"] }, "text": { "type": "string" }, "current": { "type": "string" }, "min": { "type": "string" }, "max": { "type": "string" }, "angle": { "type": "number" }, "thickness": { "type": "number" }, "needleColor": { "type": "color" }, "label": { "type": "string" }, "title": { "type": "string" }, "sections": { "type": "string" } } },
+    "Gauge": { "documentation": "Display a gauge or instrument. For a score out of 100, use `<gauge type=\"system\" value={score / 100} current={String(score)} />`.", "children": false, "properties": {
+      "type": { "type": "string", "documentation": "Use `system` for a circular or linear system gauge. The default `original` draws a customizable dial." },
+      "value": { "type": "number", "documentation": "Marker position from 0 to 1. For example, 0.75 places the marker at 75%. Numeric strings are also accepted." },
+      "style": { "type": "enum", "values": ["circular", "linear"] },
+      "text": { "type": "string" },
+      "current": { "type": "string", "documentation": "Current-value label for the system gauge. Its visibility depends on the style." },
+      "min": { "type": "string", "documentation": "Label for the low end of the system gauge." },
+      "max": { "type": "string", "documentation": "Label for the high end of the system gauge. Set both end labels together." },
+      "angle": { "type": "number" }, "thickness": { "type": "number" }, "needleColor": { "type": "color" }, "label": { "type": "string" }, "title": { "type": "string" }, "sections": { "type": "string" }
+    } },
     "Chart": { "documentation": "Render chart data.", "children": false, "availability": { "ios": "16.0", "macos": "26.0" }, "properties": { "type": { "type": "enum", "values": ["bar", "bar-x", "bar-y", "bar-gantt", "line", "point", "line-point", "area", "rect", "rule-x"] }, "data": { "type": "json", "required": true }, "category": { "type": "boolean" }, "hideLegend": { "type": "boolean" }, "hideXAxis": { "type": "boolean" }, "hideYAxis": { "type": "boolean" } } },
     "Link": { "documentation": "Open a URL when selected.", "children": true, "properties": { "url": { "type": "url", "required": true } } },
     "Divider": { "documentation": "Horizontal or vertical separator.", "children": false, "properties": { "thickness": { "type": "number" }, "axis": { "type": "enum", "values": ["horizontal", "vertical"] } } },

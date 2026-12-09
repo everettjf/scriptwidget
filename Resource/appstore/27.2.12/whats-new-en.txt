@@ -1,0 +1,1 @@
+Fixed a display issue where a system gauge marker could stay in the same position when the widget’s value changed.

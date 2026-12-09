@@ -22,6 +22,10 @@ Notable user-visible changes are recorded here. ScriptWidget follows semantic ve
 - Linux 0.1.4: the management window lists Components and APIs as their own sidebar entries, as on Windows.
 - Continue expanded personal-data APIs, authenticated services/music and visual editing on the same release branch; M3–M5 remain in progress.
 
+## 27.2.12
+
+- Make the system gauge marker follow numeric JSX values in native widgets and previews, including Web Studio and the shared non-Apple renderer.
+
 ## 27.2.11
 
 - Keep the Studio project list visible during temporary library interruptions and show the starter guide only after confirming that a library is empty.

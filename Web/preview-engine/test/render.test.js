@@ -6,6 +6,7 @@ import { lineHeight } from "../src/render/renderer.js";
 import { deviceProfiles } from "../src/render/profiles.js";
 import { symbolMetrics } from "../src/render/symbolMetrics.generated.js";
 import { hyphenationPoints } from "../src/render/hyphenate.js";
+import { appleRender, elements, hostRender } from "./render/hostRender.js";
 
 const frame = (value) => parseFrame(propReader({ frame: value }));
 
@@ -49,6 +50,36 @@ test("fonts and numbers parse like Swift", () => {
   assert.equal(propReader({ a: 1 }).bool("a"), true);
   assert.equal(propReader({ a: 1.5 }).int("a"), null);
   assert.equal(propReader({ a: "yes" }).bool("a"), true);
+});
+
+test("system gauges draw numeric and string values at the same position", async () => {
+  function hostMarker(node) {
+    if (node.t === "circle") return node.a;
+    return (node.c ?? []).map(hostMarker).find(Boolean);
+  }
+
+  for (const style of ["circular", "linear"]) {
+    async function render(value) {
+      const tree = JSON.stringify({ $element: "gauge", props: { type: "system", style, value, current: "75", frame: "100,100" }, children: [] });
+      const { element } = await appleRender(tree);
+      const marker = elements(element).find((node) => node.tagName === "circle");
+      assert.ok(marker, `${style} gauge has a marker`);
+      const host = hostMarker(JSON.parse(await hostRender(tree)).root);
+      assert.ok(host, `${style} gauge has a shared host marker`);
+      return { position: [marker.getAttribute("cx"), marker.getAttribute("cy")], host: [host.cx, host.cy] };
+    }
+
+    const low = await render("0.2");
+    const high = await render("0.8");
+    assert.notDeepEqual(low.position, high.position, `${style} marker moves`);
+    assert.notDeepEqual(low.host, high.host, `${style} shared host marker moves`);
+    assert.deepEqual(await render(0.2), low);
+    assert.deepEqual(await render(0.8), high);
+    assert.deepEqual(await render(-0.1), await render("0"));
+    assert.deepEqual(await render(1.1), await render("1"));
+    assert.deepEqual(await render("NaN"), await render(undefined));
+    assert.deepEqual(await render("Infinity"), await render(undefined));
+  }
 });
 
 test("single-line text heights match iOS measurements", () => {

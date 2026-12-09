@@ -430,7 +430,7 @@ Circle shape.
 
 ### `<Gauge>`
 
-Display a gauge or instrument.
+Display a gauge or instrument. For a score out of 100, use `<gauge type="system" value={score / 100} current={String(score)} />`.
 
 | Property | Type | Required | Notes |
 | --- | --- | --- | --- |
@@ -452,13 +452,13 @@ Display a gauge or instrument.
 | `animation` | `string` | No | Clock hands, custom intervals and swings. iPhone, iPad and Mac widgets move with WidgetKit's clock-hand effect; the iOS app's previews animate, and the Mac app's previews show standard clock poses with other effects at rest. Signed clockCustom intervals specify a half-turn (full cycle = 2 * abs(interval)), minimum magnitude 0.25 seconds. Reduced motion/luminance freezes standard clock poses and keeps custom/swing effects at rest. Dynamic scripts are not rerun on animation ticks. |
 | `widgetAccentable` | `boolean` | No | Group this view into the accent layer in tinted and vibrant widget appearances. |
 | `linkurl` | `url` | No | Widget deep link URL. |
-| `type` | `string` | No |  |
-| `value` | `number` | No |  |
+| `type` | `string` | No | Use `system` for a circular or linear system gauge. The default `original` draws a customizable dial. |
+| `value` | `number` | No | Marker position from 0 to 1. For example, 0.75 places the marker at 75%. Numeric strings are also accepted. |
 | `style` | `enum` | No | Values: `circular`, `linear` |
 | `text` | `string` | No |  |
-| `current` | `string` | No |  |
-| `min` | `string` | No |  |
-| `max` | `string` | No |  |
+| `current` | `string` | No | Current-value label for the system gauge. Its visibility depends on the style. |
+| `min` | `string` | No | Label for the low end of the system gauge. |
+| `max` | `string` | No | Label for the high end of the system gauge. Set both end labels together. |
 | `angle` | `number` | No |  |
 | `thickness` | `number` | No |  |
 | `needleColor` | `color` | No |  |

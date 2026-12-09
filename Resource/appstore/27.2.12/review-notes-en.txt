@@ -1,0 +1,9 @@
+ScriptWidget lets users create native widgets with JavaScript and JSX. No sign-in is required to test this update.
+
+To verify the system gauge fix, create a widget in Studio and preview the following script:
+
+$render(<gauge type="system" style="circular" value={0.2} current="20" />);
+
+Change value to 0.8 and preview again. The marker moves to the new position. The current label is set separately. You can also add this widget to the Home Screen and assign the script.
+
+Generative AI features are optional and are unavailable when the current App Store storefront is China mainland.
