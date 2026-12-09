@@ -1,1 +1,2 @@
 Fixed a display issue where a system gauge marker could stay in the same position when the widget’s value changed.
+Fixed an issue that could prevent the app from opening on older supported iOS versions.

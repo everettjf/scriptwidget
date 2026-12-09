@@ -25,6 +25,7 @@ Notable user-visible changes are recorded here. ScriptWidget follows semantic ve
 ## 27.2.12
 
 - Make the system gauge marker follow numeric JSX values in native widgets and previews, including Web Studio and the shared non-Apple renderer.
+- Fix an iOS startup crash on older supported systems caused by a SwiftUI date-style comparison.
 
 ## 27.2.11
 

@@ -17,14 +17,8 @@ enum ScriptWidgetRenderClock {
 
 class ScriptWidgetElementTagDate {
     static func buildView(_ element: ScriptWidgetRuntimeElement, _ context: ScriptWidgetElementContext) -> AnyView {
-        
-        var dateStyle: Text.DateStyle = .timer
-        if let style = element.getPropString("style") {
-            dateStyle = ScriptWidgetElementTagDate.getStyle(styleName: style)
-        }
-        
-        let absolute = dateStyle == .time || dateStyle == .date
-        let now = (absolute ? ScriptWidgetRenderClock.fixedNow : nil) ?? Date()
+        let style = getStyle(styleName: element.getPropString("style") ?? "timer")
+        let now = (style.usesAbsoluteClock ? ScriptWidgetRenderClock.fixedNow : nil) ?? Date()
         var date: Date = now
         if let dateName = element.getPropString("date") {
             date = ScriptWidgetElementTagDate.getDate(dateName: dateName, now: now)
@@ -33,7 +27,7 @@ class ScriptWidgetElementTagDate {
         }
         
         return AnyView(
-            Text(date ,style: dateStyle)
+            Text(date, style: style.swiftUI)
                 .modifier(ScriptWidgetAttributeTextModifier(element))
                 .modifier(ScriptWidgetAttributeGeneralModifier(element, context))
         )
@@ -74,14 +68,14 @@ class ScriptWidgetElementTagDate {
         return now
     }
     
-    static func getStyle(styleName: String) -> Text.DateStyle {
+    private static func getStyle(styleName: String) -> (swiftUI: Text.DateStyle, usesAbsoluteClock: Bool) {
+        // Comparing Text.DateStyle links an Equatable implementation absent on older iOS versions.
         switch styleName {
-        case "time": return .time
-        case "date": return .date
-        case "relative": return .relative
-        case "offset": return .offset
-        case "timer": return .timer
-        default: return .time
+        case "date": return (.date, true)
+        case "relative": return (.relative, false)
+        case "offset": return (.offset, false)
+        case "timer": return (.timer, false)
+        default: return (.time, true)
         }
     }
 }

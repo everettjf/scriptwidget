@@ -1,5 +1,7 @@
 ScriptWidget lets users create native widgets with JavaScript and JSX. No sign-in is required to test this update.
 
+On iOS 17, launch ScriptWidget and confirm that Studio opens. This release avoids a newer SwiftUI date-style comparison at launch.
+
 To verify the system gauge fix, create a widget in Studio and preview the following script:
 
 $render(<gauge type="system" style="circular" value={0.2} current="20" />);
