@@ -437,6 +437,47 @@ final class RuntimeExecutionTests: XCTestCase {
                       "rendered text was: \(text)")
     }
 
+    @MainActor
+    func testSystemGaugeMarkerFollowsNumericJSXValue() async throws {
+        let source = """
+        $render(<vstack>
+          <gauge type="system" style="circular" current="75" value={0.2} />
+          <gauge type="system" style="circular" current="75" value={0.8} />
+          <gauge type="system" style="circular" current="75" value="0.2" />
+          <gauge type="system" style="circular" current="75" value="0.8" />
+        </vstack>);
+        """
+        try prepareFunctionalTranspile(source)
+        let package = makeTempPackage()
+        defer { try? FileManager.default.removeItem(at: package.path) }
+        let runtime = storageRuntime(package: package, environments: ["widget-size": "small"])
+        let result = await Task.detached { runtime.executeJSXSyncForWidget(source) }.value
+        XCTAssertNil(result.1, result.1?.displayMessage ?? "")
+        let gauges = try XCTUnwrap(result.0).childrenAsElements()
+        guard gauges.count == 4 else { return XCTFail("Expected four gauge elements, got \(gauges.count)") }
+        let context = ScriptWidgetElementContext(runtime: runtime, debugMode: false, scriptName: "Gauge fixture", scriptParameter: "", package: package)
+        let rendered = try gauges.map { gauge in
+            let view = ScriptWidgetElementView(element: gauge, context: context)
+                .frame(width: 90, height: 90)
+                .background(Color.white)
+                .environment(\.colorScheme, .light)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 2
+            let image = try XCTUnwrap(renderer.cgImage)
+            return try XCTUnwrap(image.dataProvider?.data) as Data
+        }
+        func pixelDifference(_ lhs: Data, _ rhs: Data) -> Int {
+            zip(lhs, rhs).reduce(0) { total, pair in total + abs(Int(pair.0) - Int(pair.1)) }
+        }
+
+        // Compare against the distance between the two reference positions so
+        // small platform rasterization differences do not fail the test.
+        let separation = pixelDifference(rendered[2], rendered[3])
+        XCTAssertGreaterThan(separation, 0, "Distinct string values must move the marker")
+        XCTAssertLessThan(pixelDifference(rendered[0], rendered[2]), separation / 2, "Numeric 0.2 should match string 0.2")
+        XCTAssertLessThan(pixelDifference(rendered[1], rendered[3]), separation / 2, "Numeric 0.8 should match string 0.8")
+    }
+
     func testCanonicalElementTreeGolden() {
         let jsx = "$render(<vstack alignment=\"leading\" spacing={8}><text font=\"headline\">Release</text><hstack><icon systemName=\"checkmark.circle.fill\"/><spacer/><text>Ready</text></hstack></vstack>);"
         let (element, error) = makeRuntime().executeJSXSyncForWidget(jsx)
