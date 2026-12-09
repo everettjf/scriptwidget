@@ -2984,7 +2984,8 @@ ${join(moved)}`;
     }
     function systemGauge(reader) {
       report("info", "tag.approximated", "<gauge type> system styles are approximated");
-      const value = Math.max(0, Math.min(1, swiftDouble(reader.string("value") ?? "0.6") ?? 0.6));
+      const requestedValue = reader.double("value");
+      const value = Number.isFinite(requestedValue) ? Math.max(0, Math.min(1, requestedValue)) : 0.6;
       const style = reader.string("style") ?? "circular";
       const label = reader.string("text") ?? "";
       const current = reader.string("current") ?? "";
