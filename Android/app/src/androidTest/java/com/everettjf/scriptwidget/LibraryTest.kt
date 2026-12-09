@@ -119,9 +119,8 @@ class LibraryTest {
     }
 
     /**
-     * Most bundled templates have no widget.json. The copy in the library always has one, and a
-     * manifest without `network` stops every request, so the copy must declare the hosts the
-     * template names, and no others.
+     * Preserve explicit host declarations in Package 2.0 templates and infer the same narrow
+     * permissions for the legacy HTTP API example when installing it into the library.
      */
     @Test fun aCopyOfABundledTemplateThatUsesTheNetworkDeclaresItsOwnHostsOnly() {
         val bundled = AppServices.library.bundled()
@@ -133,7 +132,7 @@ class LibraryTest {
         )
         for ((key, hosts) in expected) {
             val item = bundled.first { "${it.group}/${it.name}" == key }
-            assertFalse("$key is expected to ship without widget.json", AppServices.library.bundledFiles(item).containsKey("widget.json"))
+            assertEquals("$key manifest format", item.group == "template", AppServices.library.bundledFiles(item).containsKey("widget.json"))
             val installed = AppServices.library.installBundled(item).also { created += it.name }
             val result = AppServices.runtime.run(RunRequest(installed.files, installed.installation, buildDirectory = installed.buildDirectory))
             // The request itself may fail when the device is offline; it may not be refused by the manifest.

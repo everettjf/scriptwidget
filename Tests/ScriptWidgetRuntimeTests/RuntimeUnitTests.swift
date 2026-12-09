@@ -33,7 +33,7 @@ import UIKit
 #elseif os(macOS)
 import AppKit
 #endif
-#if canImport(AppIntentsTesting)
+#if canImport(AppIntentsTesting) && !SCRIPTWIDGET_DISABLE_APP_INTENTS_TESTING
 import AppIntentsTesting
 #endif
 // Both the iOS and macOS apps build with module name "ScriptWidget"
@@ -1456,7 +1456,7 @@ final class ScriptWidgetActionTests: XCTestCase {
 
 }
 
-#if canImport(AppIntentsTesting)
+#if canImport(AppIntentsTesting) && !SCRIPTWIDGET_DISABLE_APP_INTENTS_TESTING
 @available(macOS 27.0, iOS 27.0, *)
 final class ScriptWidgetAppIntentsMetadataTests: XCTestCase {
     func testRunActionIntentAcceptsDeclaredActionEntity() throws {
@@ -4751,7 +4751,7 @@ extension GalleryTests {
     }
 }
 
-#if canImport(AppIntentsTesting)
+#if canImport(AppIntentsTesting) && !SCRIPTWIDGET_DISABLE_APP_INTENTS_TESTING
 @available(macOS 27.0, iOS 27.0, *)
 extension ScriptWidgetAppIntentsMetadataTests {
     func testDirectFunctionIntentPublishesAllTransportParameters() throws {
