@@ -4,6 +4,8 @@ What was run before handing this build to testers, and what was not.
 
 ## Automated
 
+On 9 December 2026, the shared system gauge fix passed the core JVM tests and the FOSS debug build on an Apple silicon Mac. Android 16 (`SW_Release_API36`) passed 30 core tests and 77 app tests with the isolated FOSS `.gaugeqa` build. The app rerun included the corrected library checks for both explicit and inferred network permissions. Physical Android devices were outside this run.
+
 | Suite | Count | Where | Command |
 | --- | --- | --- | --- |
 | Unit tests | 549 | JVM | `cd Android && ./gradlew :core:testDebugUnitTest` |

@@ -13,6 +13,8 @@
 
 2026-11-21 在 Apple 芯片的 Mac 上核对了 `scriptwidget.service` 的 `Documentation=` 地址和仓库中的目标文件。此次变更仅涉及文档地址，未重跑 Linux 测试套件或安装服务。
 
+2026-12-09，共用的系统仪表盘支持 JSX 数值后，GitHub Actions 的 Ubuntu 24.04 x86_64 和 aarch64 构建与测试均通过（渲染器提交 `dc8c14fe`）。本次使用托管 CI，未在 Omarchy 桌面上手动验收。[Linux CI](https://github.com/everettjf/scriptwidget/actions/runs/48404098777)
+
 ## 怎么重跑
 
 ```

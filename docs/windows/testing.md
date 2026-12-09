@@ -12,6 +12,8 @@ Every entry says what ran, on which machine, and what the result was. A check th
 
 ARM64 runs on the CI ARM64 machine only; no ARM64 PC was available to a person, and the MSVC ARM64 tools are not installed on the Dev PC.
 
+On 9 December 2026, the shared numeric system gauge change passed the hosted x64 and native ARM64 build and test jobs, including the desktop checks, and the ARM64 cross-build. The run used renderer commit `dc8c14fe`. [Windows CI](https://github.com/everettjf/scriptwidget/actions/runs/48404098795)
+
 ## 2026-11-20, 0.1.1 Store update submitted (Dev PC and CI)
 
 The implementation was committed as `bf89d6a827af87e9df066e402fff01602fd84a2b`, pushed on `codex/windows-authoring-release`, then fast-forward merged and pushed to `main`. Earlier entries below describe the state at the time of each test; their “uncommitted” and “not submitted” statements are superseded by this receipt. No new GitHub Release or tag was created.
