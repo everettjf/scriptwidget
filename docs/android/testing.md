@@ -4,7 +4,9 @@ What was run before handing this build to testers, and what was not.
 
 ## Automated
 
-On 9 December 2026, the shared system gauge fix passed the core JVM tests and the FOSS debug build on an Apple silicon Mac. Android 16 (`SW_Release_API36`) passed 30 core tests and 77 app tests with the isolated FOSS `.gaugeqa` build. The app rerun included the corrected library checks for both explicit and inferred network permissions. Physical Android devices were outside this run.
+On 9 December 2026, the shared system gauge fix passed the core JVM tests and the FOSS debug build on an Apple silicon Mac. Android 16 (`SW_Release_API36`) passed 30 core tests and 77 app tests with the isolated FOSS `.gaugeqa` build. A fresh Android 15 ARM64 emulator passed the same 77 app tests. Both app runs included the corrected library checks for explicit and inferred network permissions. Physical Android devices were outside this run.
+
+The hosted Android 15 x86_64 emulator passed all 30 core tests. Its app run reported two AI conversation UI failures and one editor completion failure. The same three failures reproduced on `main` (`1bc8d280`) in the hosted comparison. Both local emulators passed those cases. [Candidate CI](https://github.com/everettjf/scriptwidget/actions/runs/48405405982) · [Main comparison](https://github.com/everettjf/scriptwidget/actions/runs/48407697306)
 
 | Suite | Count | Where | Command |
 | --- | --- | --- | --- |
