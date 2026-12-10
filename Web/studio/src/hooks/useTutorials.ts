@@ -4,6 +4,7 @@ import { loadTemplates } from "@/lib/templateCatalog.ts";
 import { parseMocks } from "@/mockData.ts";
 import { projectFromTemplate, type Project } from "@/project.ts";
 import { simulateWidgetAction } from "@/simulateAction.ts";
+import { requestTutorialHeadingFocus } from "@/lib/tutorialFocus.ts";
 import { activeLesson, nextTutorialStep, tutorialStepPassed } from "@/tutorialProgress.ts";
 import { createTutorialProject, tutorials, tutorialScenario, type TutorialId, type TutorialStep } from "@/tutorials.ts";
 import { previewIsCurrent } from "@/validationReport.ts";
@@ -82,7 +83,7 @@ export function useTutorials(model: ProjectsModel, settings: PreviewSettings, pr
         await model.addProject({ ...draft, tutorial: { lessonId: id, version: definition.version, completed: [], open: true } });
         changeSettings({ family: id === "event-countdown" ? "small" : "medium", parameter: "", timelineDate: "" });
       }
-      requestAnimationFrame(() => document.getElementById("tutorial-heading")?.focus());
+      requestAnimationFrame(() => requestTutorialHeadingFocus(id));
     } catch (error) {
       toast.error("Could not open the tutorial", { description: (error as Error).message });
     } finally { starting.current = false; }
