@@ -94,7 +94,7 @@ Every bundled package that needs no live data produces the same element tree on 
 
 Templates that use an API from the last row are left out of the template list.
 
-`$device` and `$system` report what Windows can tell without a permission: `model` is `"PC"`, `name` and `hostName` are the computer name, `brightness` is always `1`, `thermalState` is always `"nominal"`, and a desktop without a battery reports `level` 1 and state `"full"`. `$system.cpuUsage()` and `$system.networkThroughput()` (runtime 1.8) are measured when a script asks: CPU from `GetSystemTimes`, network from the IP statistics of every interface except the loopback, each over about 200 ms. `$system.audioOutput()` (runtime 1.10) is not implemented yet: it throws `[unsupported_platform]` and `$system.supports("audioOutput")` is `false`.
+`$device` and `$system` report what Windows can tell without a permission: `model` is `"PC"`, `name` and `hostName` are the computer name, `brightness` is always `1`, `thermalState` is always `"nominal"`, and a desktop without a battery reports `level` 1 and state `"full"`. `$system.cpuUsage()` and `$system.networkThroughput()` (runtime 1.8) are measured when a script asks: CPU from `GetSystemTimes`, network from the IP statistics of every interface except the loopback, each over about 200 ms. `$system.audioOutput()` (runtime 1.10) reads the default output device from Core Audio (`IMMDeviceEnumerator.GetDefaultAudioEndpoint(eRender, eMultimedia)`): its friendly name, a kind from its form factor and bus, and the master volume and mute of `IAudioEndpointVolume`. See [Audio output](../audio-api.md).
 
 ## Security
 

@@ -62,26 +62,6 @@ public sealed class SystemMetricsTests(ScriptRuntimeFixture runtime) : IClassFix
         Assert.Equal("[true,true,false,false]", values["supports"]!.ToJsonString());
     }
 
-    /// <summary>
-    /// <c>$system.audioOutput()</c> (runtime 1.10) is not implemented on Windows yet (see
-    /// docs/windows/TODO.md); the shared android-apis.js answers for it.
-    /// </summary>
-    [Fact]
-    public void TheAudioOutputIsUnsupported()
-    {
-        const string source = """
-            const read = (call) => { try { return call(); } catch (error) { return String(error.message); } };
-            $render(<text>{JSON.stringify({ output: read(() => $system.audioOutput()), supports: $system.supports("audioOutput") })}</text>);
-            """;
-        var files = new MemoryPackageFiles(new Dictionary<string, string> { ["main.jsx"] = source });
-        var request = new ExecutionRequest { Files = files, Prepared = runtime.Compiler.Prepare(files), TimeoutMilliseconds = 5000 };
-        var result = runtime.Executor.Execute(request);
-        Assert.Null(result.Error);
-        var values = Json.ParseObject(Json.ParseObject(result.Tree!)["children"]![0]!.GetValue<string>());
-        Assert.Equal("[unsupported_platform] $system.audioOutput is not supported on Windows in this release", values["output"]!.GetValue<string>());
-        Assert.False(values["supports"]!.GetValue<bool>());
-    }
-
     [Fact]
     public void RuntimeVersionsCompareAsNumbers()
     {

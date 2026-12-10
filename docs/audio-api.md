@@ -1,7 +1,7 @@
 # Audio output
 
 <!-- platforms:start -->
-> **Runs on:** iPhone and iPad (The current route and its volume; mute state unknown), Mac, Android (The device media plays on and the media volume), Linux (PipeWire's default sink, through wpctl). **Not on:** Windows. Details and limits: [Platform support](platform-support.md).
+> **Runs on:** iPhone and iPad (The current route and its volume; mute state unknown), Mac, Android (The device media plays on and the media volume), Windows (Core Audio's default output device), Linux (PipeWire's default sink, through wpctl). Details and limits: [Platform support](platform-support.md).
 <!-- platforms:end -->
 
 Runtime API 1.10 adds `$system.audioOutput()`: the device sound plays on now and its volume, read-only. It needs no package permission and no network permission. Use `$system.supports("audioOutput")` to tell whether this system can answer; on runtime 1.8 and 1.9, which do not have the method, it is `false`.
@@ -37,7 +37,7 @@ if (!$system.supports("audioOutput")) {
 | `volume` | A number from 0 to 1, rounded to hundredths, or `null` when the device has no volume the system reports (often HDMI and digital outputs) |
 | `muted` | `true`, `false`, or `null` when the system does not say |
 
-Device UIDs, model identifiers, Bluetooth addresses and USB serial numbers are never returned, and nothing is persisted or logged. Errors: `[unsupported_platform]` where the output cannot be read (Windows), `[unavailable]` when the system did not answer in time.
+Device UIDs, model identifiers, Bluetooth addresses and USB serial numbers are never returned, and nothing is persisted or logged. Errors: `[unsupported_platform]` where the output cannot be read (runtime 1.8 and 1.9, or Linux without `wpctl`), `[unavailable]` when the system did not answer in time.
 
 The value is read when the entry is built. A future timeline entry shows the output as it was when the timeline was made, like `$system.cpuUsage()`; ask for a short refresh interval when it should follow changes.
 
@@ -63,8 +63,8 @@ The page lists the outputs that can play sound (their names and kinds; no device
 | iPhone and iPad | `AVAudioSession.currentRoute` (the first output) and `outputVolume`. The session is never activated, so a widget does not interrupt what is playing | iOS has no public mute or ring-switch state, so `muted` is always `null`. `outputVolume` of a session that was never activated is what the system last reported; not yet checked on a device inside the widget extension |
 | Android | `AudioManager.getAudioDevicesForAttributes` for media (the device music is routed to now) and the media stream's volume and mute | The built-in speaker and the headphone jack are named `Speaker` and `Headphones`, since Android names them after the phone model. The volume is the media stream's, not the ringer's |
 | Linux | PipeWire's default sink through WirePlumber's `wpctl` (`inspect` and `get-volume`), a fixed argument list with a one-second deadline | Without `wpctl` on the `PATH` the API is not listed. The volume is on `wpctl`'s scale (the one volume controls show), capped at 1. Analog outputs are `speaker` even when the headphone jack is in use, since the active port is not read. No default sink, or no PipeWire to ask, is `null` |
-| Windows | None | `[unsupported_platform]`. The Core Audio endpoint API needs COM interop that the ahead-of-time compiled core does not have yet (see the [Windows to-do](windows/TODO.md)) |
+| Windows | Core Audio: the default render endpoint for multimedia (`IMMDeviceEnumerator.GetDefaultAudioEndpoint(eRender, eMultimedia)`), its friendly name, form factor (`PKEY_AudioEndpoint_FormFactor`: speakers and line level are `speaker`, headphones, headsets and handsets `headphones`, SPDIF, digital passthrough and display audio `hdmi`) and enumerator name (Bluetooth and USB, which win over the form factor), and `IAudioEndpointVolume` master volume scalar and mute. Called through the COM vtables, so the ahead-of-time compiled core needs no built-in COM interop; each read runs on its own thread in the multithreaded apartment with a one-second deadline | SPDIF and digital passthrough outputs count as `hdmi`. Telling Bluetooth and USB apart relies on the enumerator name the endpoint reports. Compiled on a Mac and checked there with a fake reader only; not yet run on a Windows computer (see the [Windows to-do](windows/TODO.md)) |
 
 ## Web Studio
 
-Web Studio answers with an editable sample under Mock Data → System → `audioOutput`: "MacBook Pro Speakers" at half volume. It is never the output of the computer running the browser. A mock of `null` previews a system without an output device, a mock error such as `[unsupported_platform]` previews Windows (and makes `$system.supports("audioOutput")` false), and a mock without the documented shape (an extra field such as a device UID, a volume above 1) is refused with `[mock_invalid]`.
+Web Studio answers with an editable sample under Mock Data → System → `audioOutput`: "MacBook Pro Speakers" at half volume. It is never the output of the computer running the browser. A mock of `null` previews a system without an output device, a mock error such as `[unsupported_platform]` previews a system that cannot read it (and makes `$system.supports("audioOutput")` false), and a mock without the documented shape (an extra field such as a device UID, a volume above 1) is refused with `[mock_invalid]`.

@@ -75,7 +75,7 @@ public sealed class WidgetRuntime : IDisposable
         Plugins = new PluginStore(paths.Plugins);
         var version = typeof(WidgetRuntime).Assembly.GetName().Version;
         var weather = new WeatherModule(new FetchWeatherTransport(Fetch), Path.Combine(paths.Cache, "weather"), WeatherModule.UserAgent(version is null ? "" : $"{version.Major}.{version.Minor}.{version.Build}"));
-        modules = [Storage, Fetch, new DataSourceModule(Plugins), weather, .. extraModules ?? []];
+        modules = [Storage, Fetch, new DataSourceModule(Plugins), weather, new AudioOutputModule(), .. extraModules ?? []];
         imageCache = Path.Combine(paths.Cache, "remote-images");
     }
 
