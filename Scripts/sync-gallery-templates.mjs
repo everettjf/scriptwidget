@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 // Explicit curator list: discovering a new template never publishes it automatically.
 const curated = [
   ["Agenda Capsule", "agenda-capsule"],
+  ["Audio Capsule", "audio-capsule"],
   ["Battery Capsule", "battery-capsule"],
   ["Bluetooth Capsule", "bluetooth-capsule"],
   ["Clock Capsule", "clock-capsule"],

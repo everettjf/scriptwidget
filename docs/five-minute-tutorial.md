@@ -34,14 +34,15 @@ Desktop Tools are in the current Mac source and are listed under [Unreleased](..
 
 ![Desktop Tools Music pane on macOS](images/mac-desktop-tools.png)
 
-Open **File → Desktop Tools…** in ScriptWidget. To reach it from the desktop, create a widget from the **Mac Desktop Tools** template and add it to the desktop using the steps above. A small widget opens one tool. Set its widget parameter to `launcher`, `system`, `music`, `translation` or `appearance`. Larger sizes show links to all five tools.
+Open **File → Desktop Tools…** in ScriptWidget. To reach it from the desktop, create a widget from the **Mac Desktop Tools** template and add it to the desktop using the steps above. A small widget opens one tool. Set its widget parameter to `launcher`, `system`, `music`, `audio-output`, `translation` or `appearance`. Larger sizes show links to all six tools.
 
 - **Launcher** opens the apps and folders you pick in the Mac file panel. It saves access on this Mac for up to 12 items, including their system icons. Choose **Edit** to remove an item or re-add one whose access expired.
 - **System** updates total CPU and memory usage while this tab is visible. It ranks running apps with readings macOS makes available by CPU or resident memory. Per-app CPU is measured in cores, so an app using two full cores can show 200%.
 - **Music** plays audio files you choose, with embedded cover art where available and previous, play/pause and next controls. To control another player, enter the names of shortcuts you configured for it, then click **Run**. The external player's metadata and playback state stay in that player.
+- **Output** lists the Mac's audio outputs. Click one to play sound through it, and use the slider and the speaker button to change the volume and mute it. Outputs whose volume macOS can't change, such as many displays, show no slider. The **Audio Capsule** template shows the volume and opens this page.
 - **Translate** uses Apple's on-device translation. Paste or type your text, choose two different languages and click **Translate**. macOS may prompt you to download language files. The text stays in the window for the session.
 - **Appearance** offers a frosted window and an independent floating pet. The frosted window follows Reduce Transparency. Drag the pet by its empty border, click it to interact, or close it with its own button.
 
-The tool links open the Mac app. Bookmarks, player shortcuts, process readings and translation text stay in the app. They are unavailable to widget scripts.
+The tool links open the Mac app. Bookmarks, player shortcuts, process readings, translation text and the output switch stay in the app. They are unavailable to widget scripts.
 
 For other desktop cards, try **Week Progress**, **Desk Vitals**, **Daily Focus Checklist** and **Daily Pause**. The checklist accepts up to eight comma-separated labels in the widget parameter. Choose Large to see all eight. The quote card accepts a line of your own as its parameter. For weather and water logging, use **Weather Now (MET Norway)** and **Hydration Goal**.

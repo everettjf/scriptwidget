@@ -1,0 +1,8 @@
+{
+  "description": "The volume of the current audio output as a liquid level, with the device's name. On a Mac a tap opens the Audio Output page to switch it.",
+  "category": "system",
+  "tags": ["audio", "volume", "system", "capsule"],
+  "difficulty": "beginner",
+  "icon": "speaker.wave.2",
+  "featured": true
+}

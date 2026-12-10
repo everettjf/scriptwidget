@@ -65,15 +65,41 @@ test("Mac Desktop Tools routes only its fixed tool destinations", async () => {
   assert.match(small.tree, /scriptwidget:\/\/desktop-tools\/translation/);
   assert.doesNotMatch(small.tree, /desktop-tools\/music/);
 
+  const output = await render(files, { parameter: "audio-output", prelude });
+  assert.match(output.tree, /scriptwidget:\/\/desktop-tools\/audio-output/);
+
   const unknown = await render(files, { parameter: "file:///etc/hosts", prelude });
   assert.match(unknown.tree, /scriptwidget:\/\/desktop-tools\/launcher/);
   assert.doesNotMatch(unknown.tree, /file:/);
 
   const medium = await render(files, { environments: { "widget-size": "medium" }, prelude });
-  for (const tool of ["launcher", "system", "music", "translation", "appearance"]) {
+  for (const tool of ["launcher", "system", "music", "audio-output", "translation", "appearance"]) {
     assert.ok(medium.tree.includes("scriptwidget://desktop-tools/" + tool));
   }
   const elsewhere = await render(files, { prelude: '$system.platform = () => "ios";' });
   assert.match(elsewhere.tree, /Desktop Tools opens on Mac/);
   assert.doesNotMatch(elsewhere.tree, /scriptwidget:/);
+});
+
+test("Audio Capsule shows the volume, muted and fixed outputs, and links to the Mac page only on Mac", async () => {
+  const files = filesFor("Audio Capsule");
+  const medium = { "widget-size": "medium" };
+  const output = (value) => `$system.audioOutput = () => (${JSON.stringify(value)});`;
+
+  const mac = await render(files, { environments: medium, prelude: '$system.platform = () => "macos";' });
+  assert.match(mac.tree, /"50".*"Volume".*"MacBook Pro Speakers".*"Speakers"/);
+  assert.match(mac.tree, /scriptwidget:\/\/desktop-tools\/audio-output/);
+  const elsewhere = await render(files, { environments: medium, prelude: '$system.platform = () => "ios";' });
+  assert.doesNotMatch(elsewhere.tree, /scriptwidget:/);
+
+  const muted = await render(files, { prelude: output({ name: "AirPods", kind: "bluetooth", volume: 0.3, muted: true }) });
+  assert.match(muted.tree, /"Muted".*"AirPods"/);
+  const fixed = await render(files, {
+    environments: medium,
+    prelude: output({ name: "LG HDR 4K", kind: "hdmi", volume: null, muted: null }),
+  });
+  assert.match(fixed.tree, /"Fixed".*"LG HDR 4K".*"Display"/);
+  assert.match((await render(files, { prelude: output(null) })).tree, /"No audio output\."/);
+  const unsupported = await render(files, { prelude: "$system.supports = () => false;" });
+  assert.match(unsupported.tree, /"Audio output is not available here\."/);
 });

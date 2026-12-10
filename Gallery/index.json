@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T16:11:30.914Z",
+  "generatedAt": "2026-12-10T17:18:38.696Z",
   "items": [
     {
       "author": "ScriptWidget Community",
@@ -1625,6 +1625,51 @@
         "capsule"
       ],
       "version": "1.1.0"
+    },
+    {
+      "author": "ScriptWidget",
+      "featured": true,
+      "files": [
+        {
+          "bytes": 6614,
+          "path": "main.jsx",
+          "sha256": "1b8850b47d39860954a9f66b70ad5e4cd608c4a62406872367a8695261dd4414",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/audio-capsule/main.jsx"
+        },
+        {
+          "bytes": 314,
+          "path": "meta.json",
+          "sha256": "a231ac516f6be7c09fa7234e0775a265e24ce0010c5192dfaf03e88f544ec7d4",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/audio-capsule/meta.json"
+        },
+        {
+          "bytes": 65692,
+          "path": "preview.png",
+          "sha256": "e12fc52352ff3373b024948391b33d3149b57c09890b0a5f0695f37e072ab61f",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/audio-capsule/preview.png"
+        },
+        {
+          "bytes": 653,
+          "path": "widget.json",
+          "sha256": "eecf8637dd6664b4dcc9e27e6fdf932e48f667f60dfbb4301b844010be9b8061",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/audio-capsule/widget.json"
+        }
+      ],
+      "id": "app.scriptwidget.template.audio-capsule",
+      "kind": "widget",
+      "license": "MIT",
+      "minimumRuntimeVersion": "1.0",
+      "name": "Audio Capsule",
+      "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/audio-capsule",
+      "summary": "Requires Runtime API 1.10. The volume of the current audio output as a liquid level, with the device's name.",
+      "symbol": "speaker.wave.2",
+      "tags": [
+        "audio",
+        "volume",
+        "system",
+        "capsule"
+      ],
+      "version": "1.0.0"
     },
     {
       "author": "ScriptWidget",

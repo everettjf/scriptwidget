@@ -47,7 +47,13 @@ The reply holds a device name, a kind, a volume and a mute state. The name of a 
 
 ## Switching the device or muting
 
-A widget cannot change the output device, the volume or the mute state: the API is read-only, and a sandboxed widget extension must not change system settings. To let a person switch, link a button to the system's own controls. A Desktop Tools page in the Mac app for switching the output and muting is planned (see the [ready-made widgets plan](ready-made-widgets-plan.md)); it is not part of this release.
+A widget cannot change the output device, the volume or the mute state: the API is read-only, and a sandboxed widget extension must not change system settings. On a Mac, link to the **Audio Output** page of Desktop Tools in the ScriptWidget app instead:
+
+```jsx
+<vstack linkurl="scriptwidget://desktop-tools/audio-output">…</vstack>
+```
+
+The page lists the outputs that can play sound (their names and kinds; no device UIDs), switches the Mac's default output, and changes its volume and mute state, like the Sound settings. A device without a volume the system can change (often HDMI and digital outputs) shows its fixed volume or none, with the slider turned off; one without a mute control has no mute button. The page follows changes made elsewhere (System Settings, the menu bar, plugging in headphones) while it is open. It runs in the Mac app, which is sandboxed; switching the default output needs no extra entitlement. The **Audio Capsule** template shows the volume as a liquid level and opens this page on a Mac. On iPhone and iPad, link to the system's own controls.
 
 ## What each system reads
 

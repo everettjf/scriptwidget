@@ -169,3 +169,5 @@ On 10 December 2026, runtime 1.10 `$system.audioOutput()` (`AudioOutputModule`, 
 On 10 December 2026, System Capsule 1.1.0 (CPU and network facts and a CPU gauge where `$system.supports` allows them): after `build-shared-js.mjs`, `ParityTest` and `RenderTest` passed on the `emulator-5554` emulator, and `GalleryInstallerTest` passed on the JVM with the installer at runtime 1.10 (the catalog now has a widget that needs 1.8). Android answers `false` for both measurements, so the widget there shows the storage gauge and the same facts as before. The full JVM suite and the app device tests were not run.
 
 On 10 December 2026, Bluetooth Capsule (runtime 1.9, `bluetooth` permission): after `build-shared-js.mjs`, `ParityTest` and `RenderTest` passed on the `emulator-5554` emulator. The emulator has no input device with a battery, so no real accessory was read.
+
+On 10 December 2026, the Audio Capsule template was added to the Gallery and the parity corpus. Android code did not change; `RenderTest` and the other Android suites were not run for it.

@@ -1,0 +1,20 @@
+{
+  "formatVersion": 2,
+  "id": "app.scriptwidget.template.audio-capsule",
+  "name": "Audio Capsule",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.10",
+  "entry": "main.jsx",
+  "supportedFamilies": ["systemSmall", "systemMedium"],
+  "permissions": [],
+  "networkDomains": [],
+  "description": "The volume of the current audio output as a liquid level, with the device's name.",
+  "category": "system",
+  "tags": ["audio", "volume", "system", "capsule"],
+  "icon": "speaker.wave.2",
+  "preview": "preview.png",
+  "settings": [
+    { "key": "color", "type": "color", "title": "Liquid color", "default": "#BF5AF2" }
+  ]
+}
