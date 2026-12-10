@@ -311,6 +311,9 @@ fn widgets_requiring_a_newer_runtime_api_are_refused() {
     fixture.install(&item).unwrap();
     assert_eq!(fixture.package_names(), ["Fixture Widget"]);
     assert!(supports("1.3", "1.6") && supports("1.6", "1.6") && supports("0.0", "0.5"));
+    // Numeric, never textual or decimal: 1.10 is newer than 1.9 and 1.2.
+    assert!(supports("1.9", "1.10") && supports("1.2", "1.10") && supports("1.10", "1.10"));
+    assert!(!supports("1.10", "1.9") && !supports("1.10", "1.2") && !supports("1.100", "1.10"));
     for (minimum, current) in [("1.7", "1.6"), ("2.0", "1.6"), ("1", "1.6"), ("01.2", "1.6"), ("1.06", "1.6"), ("1.6", "latest"), ("1.1000", "1.2000"), ("", "1.6"), ("1.6.0", "1.6"), ("-1.2", "1.6")] {
         assert!(!supports(minimum, current), "{minimum} on {current}");
     }

@@ -34,6 +34,7 @@ import UIKit
     static func activeProcessorCount() -> Int
     static func cpuUsage() -> Double
     static func networkThroughput() -> [AnyHashable: Any]!
+    static func audioOutput() -> Any!
     static func supports(_ name: String) -> Bool
 }
 
@@ -186,9 +187,31 @@ import UIKit
         return ["receivedBytesPerSecond": value.received, "sentBytesPerSecond": value.sent]
     }
 
-    /// Whether `name` ("cpuUsage" or "networkThroughput") can be measured here.
+    // MARK: - Runtime 1.10: audio output
+
+    /// The current output device as {name, kind, volume, muted}, or null when
+    /// there is none. Read-only; see `ScriptWidgetSystemAudio`.
+    static func audioOutput() -> Any! {
+        guard ScriptWidgetSystemAudio.isSupported else {
+            throwMessage("[unsupported_platform] $system.audioOutput is not supported on this platform in this release")
+            return NSNull()
+        }
+        do {
+            return try ScriptWidgetSystemAudio.current()?.dictionary ?? NSNull()
+        } catch {
+            throwMessage("[unavailable] The audio output could not be read")
+            return NSNull()
+        }
+    }
+
+    /// Whether `name` ("cpuUsage", "networkThroughput" or "audioOutput") can be answered here.
     static func supports(_ name: String) -> Bool {
+        if name == "audioOutput" { return ScriptWidgetSystemAudio.isSupported }
         return ScriptWidgetSystemMetrics.isSupported && ["cpuUsage", "networkThroughput"].contains(name)
+    }
+
+    private static func throwMessage(_ message: String) {
+        JSContext.current()?.exception = JSValue(newErrorFromMessage: message, in: JSContext.current())
     }
 
     private static func throwUnavailable(_ api: String, measuring what: String) {

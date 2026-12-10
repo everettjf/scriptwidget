@@ -19,6 +19,7 @@ import Darwin
 import SwiftUI
 #if os(iOS)
 import UIKit
+import AVFAudio
 #endif
 #if os(macOS)
 import AppKit
@@ -211,11 +212,83 @@ final class RuntimeExecutionTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: package.path) }
         var manifest = WidgetPackageManifest.newProject(name: package.name)
         manifest.permissions = [.bluetooth]
-        for (minimum, valid) in [("1.8", false), ("1.9", true)] {
+        // 1.10 is newer than 1.9: versions compare as numbers, not as text or decimals.
+        for (minimum, valid) in [("1.8", false), ("1.9", true), ("1.10", true)] {
             manifest.minimumRuntimeVersion = minimum
             let codes = WidgetPackageManifestValidator.validate(manifest, package: package, checkEntryExists: false).issues.map(\.code)
             XCTAssertEqual(!codes.contains("bluetooth_runtime"), valid, minimum)
         }
+    }
+
+    func testAudioOutputIsReadOnlyAndNeedsNoPermission() throws {
+        // A package without any permission reads it.
+        let package = makeTempPackage()
+        defer { try? FileManager.default.removeItem(at: package.path) }
+        let runtime = ScriptWidgetRuntime(package: package, environments: ["widget-size": "medium"])
+        let source = """
+        const read = (call) => { try { return call(); } catch (error) { return String(error.message); } };
+        $render(<text>{JSON.stringify({ output: read(() => $system.audioOutput()), supports: ["audioOutput", "audio", ""].map((name) => $system.supports(name)) })}</text>);
+        """
+        let result = runtime.executeJSXSyncForWidget(source)
+        XCTAssertNil(result.1)
+        let text = collectText(try XCTUnwrap(result.0))
+        let values = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any], text)
+        XCTAssertEqual(values["supports"] as? [Bool], [true, false, false])
+        // A machine (or simulator) without an output device answers null; otherwise exactly four fields.
+        guard let output = values["output"] as? [String: Any] else {
+            XCTAssertTrue(values["output"] is NSNull, text)
+            return
+        }
+        XCTAssertEqual(Set(output.keys), ["name", "kind", "volume", "muted"], text)
+        let name = try XCTUnwrap(output["name"] as? String, text)
+        XCTAssertTrue(!name.isEmpty && name.unicodeScalars.count <= 64, text)
+        XCTAssertTrue(ScriptWidgetSystemAudio.kinds.contains(output["kind"] as? String ?? ""), text)
+        if let volume = output["volume"] as? Double { XCTAssertTrue(volume >= 0 && volume <= 1, text) } else { XCTAssertTrue(output["volume"] is NSNull, text) }
+        XCTAssertTrue(output["muted"] is Bool || output["muted"] is NSNull, text)
+#if os(iOS)
+        // iOS has no public mute state.
+        XCTAssertTrue(output["muted"] is NSNull, text)
+#endif
+    }
+
+    func testAudioOutputRulesBoundNamesKindsAndLevels() {
+        func code(_ text: String) -> UInt32 { text.utf8.reduce(0) { $0 << 8 | UInt32($1) } }
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(transport: code("bltn"), dataSource: code("ispk")), "speaker")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(transport: code("bltn"), dataSource: code("hdpn")), "headphones")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(transport: code("bltn"), dataSource: nil), "speaker")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(transport: code("blue"), dataSource: nil), "bluetooth")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(transport: code("blea"), dataSource: nil), "bluetooth")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(transport: code("usb "), dataSource: nil), "usb")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(transport: code("hdmi"), dataSource: nil), "hdmi")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(transport: code("dprt"), dataSource: nil), "hdmi")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(transport: code("airp"), dataSource: nil), "airplay")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(transport: code("virt"), dataSource: nil), "other")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(transport: 0, dataSource: nil), "other")
+#if os(iOS)
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(portType: .builtInSpeaker), "speaker")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(portType: .builtInReceiver), "speaker")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(portType: .headphones), "headphones")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(portType: .bluetoothA2DP), "bluetooth")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(portType: .bluetoothLE), "bluetooth")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(portType: .bluetoothHFP), "bluetooth")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(portType: .usbAudio), "usb")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(portType: .HDMI), "hdmi")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(portType: .displayPort), "hdmi")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(portType: .airPlay), "airplay")
+        XCTAssertEqual(ScriptWidgetSystemAudio.kind(portType: .carAudio), "other")
+#endif
+        let long = ScriptWidgetSystemAudio.name(" \u{202E}a\n" + String(repeating: "é", count: 100), kind: "speaker")
+        XCTAssertEqual(long.unicodeScalars.count, 64); XCTAssertEqual(long.first, "a")
+        XCTAssertEqual(ScriptWidgetSystemAudio.name("\u{200B}\n ", kind: "bluetooth"), "Bluetooth Audio")
+        XCTAssertEqual(ScriptWidgetSystemAudio.name(nil, kind: "other"), "Audio Output")
+        XCTAssertEqual(ScriptWidgetSystemAudio.level(0.504), 0.5)
+        XCTAssertEqual(ScriptWidgetSystemAudio.level(1.5), 1)
+        XCTAssertEqual(ScriptWidgetSystemAudio.level(-1), 0)
+        XCTAssertNil(ScriptWidgetSystemAudio.level(.nan))
+        XCTAssertNil(ScriptWidgetSystemAudio.level(nil))
+        let reply = ScriptWidgetAudioOutput(name: "HDMI", kind: "hdmi", volume: nil, muted: nil).dictionary
+        XCTAssertEqual(Set(reply.keys), ["name", "kind", "volume", "muted"])
+        XCTAssertTrue(reply["volume"] is NSNull && reply["muted"] is NSNull)
     }
 
     func testSystemMetricsDifferencesSurviveWrapAndReset() {

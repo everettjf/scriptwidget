@@ -391,7 +391,7 @@ final class ScriptWidgetErrorTests: XCTestCase {
 
 final class RuntimeContractTests: XCTestCase {
     func testPublicAPIVersionAndGlobalsAreFixed() {
-        XCTAssertEqual(ScriptWidgetRuntimeContract.apiVersion, "1.9")
+        XCTAssertEqual(ScriptWidgetRuntimeContract.apiVersion, "1.10")
         XCTAssertEqual(ScriptWidgetRuntimeContract.globalAPIs, ScriptWidgetRuntimeContract.globalAPIs.sorted())
         XCTAssertTrue(ScriptWidgetRuntimeContract.globalAPIs.contains("$render"))
         XCTAssertTrue(ScriptWidgetRuntimeContract.globalAPIs.contains("$runtime"))
@@ -2228,12 +2228,16 @@ final class CalendarSourceSelectionTests: XCTestCase {
 
 final class WidgetRuntimeRequirementTests: XCTestCase {
     func testOnlyCanonicalSameMajorRequirementsAreSupported() {
-        for value in ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9"] { XCTAssertTrue(WidgetRuntimeRequirement.supports(value), value) }
-        for value in ["1.10", "1.11", "2.0", "0.9", "01.3", "1.03", "1.3.0", "1", "1.9999", ">=1.3", " 1.3"] {
+        for value in ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10"] { XCTAssertTrue(WidgetRuntimeRequirement.supports(value), value) }
+        for value in ["1.11", "1.20", "1.100", "2.0", "0.9", "01.3", "1.03", "1.3.0", "1", "1.9999", ">=1.3", " 1.3"] {
             XCTAssertFalse(WidgetRuntimeRequirement.supports(value), value)
         }
         XCTAssertTrue(WidgetRuntimeRequirement.supports("1.9", current: "1.10"))
         XCTAssertFalse(WidgetRuntimeRequirement.supports("1.10", current: "1.9"))
+        // Numeric, never textual or decimal: 1.10 is newer than 1.9 and 1.2.
+        XCTAssertTrue(WidgetRuntimeRequirement.supports("1.2", current: "1.10"))
+        XCTAssertFalse(WidgetRuntimeRequirement.supports("1.10", current: "1.2"))
+        XCTAssertFalse(WidgetRuntimeRequirement.supports("1.100", current: "1.10"))
     }
 
     func testManifestMinimumRuntimeRoundTripsAndFailsClosed() throws {

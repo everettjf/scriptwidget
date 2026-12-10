@@ -24,6 +24,7 @@ const appleOnly = { android: false, windows: false, linux: false };
 export const platformSupport = [
   { apis: ["$device", "$system", "$storage", "$file", "fetch", "$http", "$xml"], ...everywhere },
   { apis: ["$system.cpuUsage", "$system.networkThroughput"], label: "`$system.cpuUsage()`, `$system.networkThroughput()` (runtime 1.8)", ios: false, macos: true, android: false, windows: true, linux: true },
+  { apis: ["$system.audioOutput"], label: "`$system.audioOutput()` (runtime 1.10)", ios: "The current route and its volume; mute state unknown", macos: true, android: "The device media plays on and the media volume", windows: false, linux: "PipeWire's default sink, through wpctl" },
   { apis: ["$settings"], label: "`$settings` (Settings 1.0)", ios: true, macos: true, android: true, windows: "The declared defaults; the management window has no settings form yet", linux: "The declared defaults; the management window has no settings form yet" },
   { apis: ["$dataSource"], label: "`$dataSource` (Data Source Plugins)", ...everywhere },
   { apis: ["$weather"], ...everywhere },

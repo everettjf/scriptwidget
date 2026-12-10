@@ -62,6 +62,9 @@ class SystemSupportTest {
     @Test fun runtimeRequirementComparesMajorAndMinor() {
         assertTrue(SystemGate.supportsRuntime("1.6", "1.6"))
         assertTrue(SystemGate.supportsRuntime("1.6", "1.10"))
+        assertTrue(SystemGate.supportsRuntime("1.9", "1.10"))
+        assertFalse(SystemGate.supportsRuntime("1.10", "1.9"))
+        assertFalse(SystemGate.supportsRuntime("1.10", "1.2"))
         assertTrue(SystemGate.supportsRuntime("1.6", "2.0"))
         assertFalse(SystemGate.supportsRuntime("1.6", "1.5"))
         assertFalse(SystemGate.supportsRuntime("1.6", null))

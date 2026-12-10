@@ -177,6 +177,28 @@ test("CPU usage and network throughput are preview samples that mocks can replac
   });
 });
 
+test("the audio output is a preview sample that mocks can replace, empty or make unsupported, and must have the documented shape", async () => {
+  const source = `
+    const read = (call) => { try { return call(); } catch (error) { return error.message; } };
+    $render(<text>{JSON.stringify({ output: read(() => $system.audioOutput()), supports: $system.supports("audioOutput") })}</text>);`;
+  const values = async (options) => JSON.parse(JSON.parse((await run(source, options)).tree).children[0]);
+  // Needs no permission: a package without any still reads it.
+  assert.deepEqual(await values(), { output: { name: "MacBook Pro Speakers", kind: "speaker", volume: 0.5, muted: false }, supports: true });
+  const headphones = { name: "AirPods Pro", kind: "bluetooth", volume: null, muted: null };
+  assert.deepEqual(await values({ fixtures: { system: { audioOutput: headphones } } }), { output: headphones, supports: true });
+  assert.deepEqual(await values({ fixtures: { api: { "$system.audioOutput": { value: null } } } }), { output: null, supports: true });
+  assert.deepEqual(await values({ fixtures: { api: { "$system.audioOutput": { error: "[unsupported_platform] $system.audioOutput is not supported on Windows in this release" } } } }),
+    { output: "[unsupported_platform] $system.audioOutput is not supported on Windows in this release", supports: false });
+  const valid = { name: "Speakers", kind: "speaker", volume: 0.5, muted: false };
+  for (const invalid of [
+    { ...valid, uid: "BuiltInSpeakerDevice" }, { name: "Speakers", kind: "speaker", volume: 0.5 }, { ...valid, name: "" }, { ...valid, name: "x".repeat(65) },
+    { ...valid, name: "Speakers\u0000" }, { ...valid, kind: "earpiece" }, { ...valid, volume: 1.5 }, { ...valid, volume: -0.1 }, { ...valid, volume: "0.5" },
+    { ...valid, muted: "no" }, [valid], "Speakers",
+  ]) {
+    assert.deepEqual(await values({ fixtures: { api: { "$system.audioOutput": { value: invalid } } } }), { output: "[mock_invalid] Invalid audio output sample", supports: false }, JSON.stringify(invalid));
+  }
+});
+
 test("Bluetooth batteries need the bluetooth permission, use editable samples and never grant access through mocks", async () => {
   const source = `
     const show = (devices) => $render(<text>{JSON.stringify({

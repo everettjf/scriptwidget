@@ -184,6 +184,7 @@ Every bundled package that needs no live data produces the same element tree on 
 | `$services` (GitHub) | A fine-grained token (`github_pat_…`) kept in the system keyring; no OAuth sign-in. A widget needs the permission and the user's consent for that widget |
 | `$documents`, `$photos` | Files and pictures picked for one widget ("Data access" in the editor, or the command line). The widget gets the name, type and content, or a reduced JPEG without metadata; never a path. 8 files of 256 KiB; 24 pictures of 16 MB |
 | `$location` | Not available: Omarchy 4.5 ships no GeoClue |
+| `$system.audioOutput()` (runtime 1.10) | PipeWire's default sink through WirePlumber's `wpctl inspect` and `wpctl get-volume`, with a one-second deadline; not listed without `wpctl`. Analog outputs are `speaker` even with the headphone jack in use; the volume is on `wpctl`'s scale, capped at 1 |
 | `$bluetooth` (runtime 1.9) | Accessory batteries in `/sys/class/power_supply` with `scope` `Device` (Bluetooth mice and keyboards, wireless receivers); the kind comes from the name. `status` is `off` when every Bluetooth radio is switched off in `/sys/class/rfkill`. Headphone batteries, which BlueZ keeps on the system bus, are not read |
 | `material.<role>` colors | The fixed Material 3 baseline palette, light and dark, as on iPhone, Mac and Windows; only Android reads the wallpaper |
 | `<gif>` | Animated on the desktop, at most 60 frames; `render` and the previews show the first frame |

@@ -270,6 +270,11 @@ class GalleryInstallerTest {
         assertFalse(GalleryInstaller.supports("2.0", "1.6"))
         assertFalse(GalleryInstaller.supports("1", "1.6"))
         assertFalse(GalleryInstaller.supports("01.2", "1.6"))
+        // Numeric, never textual or decimal: 1.10 is newer than 1.9 and 1.2.
+        assertTrue(GalleryInstaller.supports("1.9", "1.10"))
+        assertTrue(GalleryInstaller.supports("1.2", "1.10"))
+        assertFalse(GalleryInstaller.supports("1.10", "1.9"))
+        assertFalse(GalleryInstaller.supports("1.100", "1.10"))
     }
 
     @Test

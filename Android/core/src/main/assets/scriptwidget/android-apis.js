@@ -116,7 +116,7 @@ __swRegisterAPIs(function (apis, helpers, bridge) {
   }
 });
 
-// MARK: - $system.cpuUsage and $system.networkThroughput (runtime 1.8)
+// MARK: - $system.cpuUsage and $system.networkThroughput (runtime 1.8), $system.audioOutput (runtime 1.10)
 //
 // A host that can measure them lists "$system.cpuUsage" and
 // "$system.networkThroughput" in supportedAPIs and answers the synchronous
@@ -141,9 +141,24 @@ __swRegisterAPIs(function (apis, helpers, bridge) {
     if (!value || !finite(value.receivedBytesPerSecond) || !finite(value.sentBytesPerSecond)) throw new Error("[unavailable] Network throughput could not be measured");
     return { receivedBytesPerSecond: value.receivedBytesPerSecond, sentBytesPerSecond: value.sentBytesPerSecond };
   };
+  // Runtime 1.10. A host that reads the current output device lists
+  // "$system.audioOutput" (Android and Linux). Its reply is checked again
+  // here and only the four documented fields are passed on.
+  const kinds = ["speaker", "headphones", "bluetooth", "usb", "hdmi", "airplay", "other"];
+  apis.$system.audioOutput = function () {
+    if (!measured("audioOutput")) throw new Error(`[unsupported_platform] $system.audioOutput is not supported on ${platform} in this release`);
+    const value = bridge.call("system.audioOutput");
+    if (value === null) return null;
+    const level = (input) => input === null || (typeof input === "number" && Number.isFinite(input) && input >= 0 && input <= 1);
+    if (!value || typeof value !== "object" || typeof value.name !== "string" || value.name.length === 0 || [...value.name].length > 64 ||
+        !kinds.includes(value.kind) || !level(value.volume) || !(value.muted === null || typeof value.muted === "boolean")) {
+      throw new Error("[unavailable] The audio output could not be read");
+    }
+    return { name: value.name, kind: value.kind, volume: value.volume, muted: value.muted };
+  };
   apis.$system.supports = function (name) {
     const key = nativeString(name);
-    return (key === "cpuUsage" || key === "networkThroughput") && measured(key);
+    return (key === "cpuUsage" || key === "networkThroughput" || key === "audioOutput") && measured(key);
   };
 });
 

@@ -106,6 +106,7 @@ await writeBetweenMarkers("platform-support.md", platformTable);
 await writeBetweenMarkers("platform-support.md", componentTable, "<!-- components:start -->", "<!-- components:end -->");
 await writeBetweenMarkers("runtime-api.md", platformTable);
 for (const [file, apis] of Object.entries({
+  "audio-api.md": ["$system.audioOutput"],
   "bluetooth-api.md": ["$bluetooth"],
   "calendar-api.md": ["$calendar"],
   "file-api.md": ["$file"],
