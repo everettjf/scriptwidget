@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { ArrowRight, BookOpen, CalendarDays, Check, ChevronDown, ChevronUp, CloudSun, Code, ListChecks, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { focusTutorialHeadingIfReady } from "@/lib/tutorialFocus.ts";
 import { tutorials, type TutorialId, type TutorialLesson, type TutorialStep } from "@/tutorials.ts";
 
 const lessonIcons = {
@@ -108,6 +109,8 @@ export function TutorialGuide({ lesson, completed, open, busy, status, error, on
   const count = lesson.steps.filter((item) => completed.includes(item.id)).length;
   const heading = useRef<HTMLHeadingElement>(null);
   const activatedStep = useRef<string>(null);
+  // A lesson that was just started takes focus once its guide is on screen.
+  useEffect(() => { focusTutorialHeadingIfReady(); }, [lesson.id]);
   useEffect(() => {
     if (activatedStep.current === null || activatedStep.current === step?.id) return;
     activatedStep.current = null;
