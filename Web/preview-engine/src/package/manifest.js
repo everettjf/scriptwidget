@@ -7,7 +7,7 @@ import { decodeSettings, validateSettings } from "./settings.js";
 
 export const runtimeAPIVersion = "1.0";
 export const families = ["systemSmall", "systemMedium", "systemLarge", "systemExtraLarge", "systemExtraLargePortrait", "accessoryCircular", "accessoryRectangular", "accessoryInline"];
-export const permissions = ["network", "location", "health", "calendar", "reminders", "remindersWrite", "photos", "services", "music", "storage", "icloud", "notifications", "calendarWrite", "maps", "weather", "alarms", "documents", "contacts", "home", "files"];
+export const permissions = ["network", "location", "health", "calendar", "reminders", "remindersWrite", "photos", "services", "music", "storage", "icloud", "notifications", "calendarWrite", "maps", "weather", "alarms", "documents", "contacts", "home", "files", "bluetooth"];
 const manifestKeys = new Set(["formatVersion", "id", "name", "version", "runtimeVersion", "minimumRuntimeVersion", "timeline", "entry", "supportedFamilies", "permissions", "networkDomains", "plugins", "actions", "controls", "pushUpdates", "settings", "description", "category", "tags", "icon", "preview", "author", "license"]);
 const actionKeys = new Set(["id", "title", "description", "systemImage", "function"]);
 const controlKeys = new Set(["id", "type", "title", "subtitle", "systemImage", "action", "actionID", "stateKey"]);
@@ -146,6 +146,7 @@ export function validateManifest(manifest, paths, { checkEntryExists = true } = 
   if (new Set(manifest.permissions).size !== manifest.permissions.length) error("duplicate_permissions", "permissions must not contain duplicates.");
   if (manifest.permissions.some(p => ["notifications","calendarWrite","maps","weather","alarms","documents","contacts","home"].includes(p)) && !supportsMinimumRuntime("1.6", manifest.minimumRuntimeVersion ?? "0.0")) error("system_runtime", "System capabilities require minimumRuntimeVersion 1.6 or later.");
   if (manifest.permissions.includes("calendarWrite") && !manifest.permissions.includes("calendar")) error("calendar_write_permission", "calendarWrite also requires calendar.");
+  if (manifest.permissions.includes("bluetooth") && !supportsMinimumRuntime("1.9", manifest.minimumRuntimeVersion ?? "0.0")) error("bluetooth_runtime", "Bluetooth battery levels require minimumRuntimeVersion 1.9 or later.");
   if (manifest.permissions.includes("icloud") && (!/^1\.[0-9]+$/.test(manifest.minimumRuntimeVersion ?? "") || Number(manifest.minimumRuntimeVersion.split(".")[1]) < 5)) error("icloud_runtime", "iCloud JSON requires minimumRuntimeVersion 1.5 or later.");
   const network = manifest.permissions.includes("network");
   if (manifest.networkDomains.length && !network) error("undeclared_network", "networkDomains requires the network permission.");

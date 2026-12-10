@@ -10,6 +10,7 @@
 //! service nor its D-Bus activation file), and the desktop portal's Location
 //! interface is only a front for it, so there is nothing to ask.
 
+pub mod bluetooth;
 pub mod bus;
 pub mod documents;
 pub mod fetch;

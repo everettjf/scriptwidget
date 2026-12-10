@@ -59,7 +59,7 @@ The machine-readable contract is [`widget.schema.json`](https://github.com/evere
   settings of the types `toggle`, `choice`, `text`, `number`, `date`, `color`,
   `place` and `calendar`. The app draws a form from them and scripts read the
   values from `$settings`. See [Widget settings](https://github.com/everettjf/scriptwidget/blob/main/docs/settings-api.md).
-- `permissions`: declared capabilities: `network`, `location`, `health`, `calendar`, `reminders`, `remindersWrite`, `photos`, `services`, `storage`, or `files`.
+- `permissions`: declared capabilities: `network`, `location`, `health`, `calendar`, `reminders`, `remindersWrite`, `photos`, `services`, `music`, `storage`, `icloud`, `files`, the runtime 1.6 system capabilities (`notifications`, `calendarWrite`, `maps`, `weather`, `alarms`, `documents`, `contacts`, `home`), or `bluetooth` (runtime 1.9: read-only battery levels of connected accessories; requires `minimumRuntimeVersion` 1.9 or later, see [Bluetooth battery levels](https://github.com/everettjf/scriptwidget/blob/main/docs/bluetooth-api.md)). Any other value fails validation.
 - `networkDomains`: lowercase host allowlist. It requires `network`; use exact hosts or a leading wildcard such as `*.example.com`.
 - `plugins`: optional Data Source Plugin identifiers. Every data-source request also requires `network` and a matching `networkDomains` entry.
 - Optional discovery fields: `description`, `category`, `tags`, `icon`, `preview`, `author`, and `license`.

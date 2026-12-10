@@ -62,6 +62,7 @@ enum WidgetPackagePermission: String, Codable, CaseIterable, Identifiable {
     case icloud
     case notifications, calendarWrite, maps, weather, alarms, documents, contacts, home
     case files
+    case bluetooth
 
     var id: String { rawValue }
 
@@ -314,6 +315,9 @@ enum WidgetPackageManifestValidator {
         }
         if manifest.permissions.contains(.calendarWrite), !manifest.permissions.contains(.calendar) {
             error("calendar_write_permission", "calendarWrite also requires calendar.")
+        }
+        if manifest.permissions.contains(.bluetooth), !WidgetRuntimeRequirement.supports("1.9", current: manifest.minimumRuntimeVersion ?? "0.0") {
+            error("bluetooth_runtime", "Bluetooth battery levels require minimumRuntimeVersion 1.9 or later.")
         }
         if manifest.permissions.contains(.icloud), !WidgetRuntimeRequirement.supports("1.5", current: manifest.minimumRuntimeVersion ?? "0.0") {
             error("icloud_runtime", "iCloud JSON requires minimumRuntimeVersion 1.5 or later.")

@@ -1,6 +1,6 @@
 # 开箱即用的小组件：计划
 
-更新日期：2026-12-09。状态：P0、S1、S2 完成；P1 三批都完成，P2 未开工。
+更新日期：2026-12-09。状态：P0、S1、S2 完成；P1 三批都完成；P2 完成 CPU 和网络（运行时 1.8）、蓝牙电量（运行时 1.9）。
 
 目标：Gallery 里有一批好看、拿来就能放到桌面的小组件。用户在表单里打几个勾就能用，不碰代码；想改代码的人点一下 Fork，得到一份自己的副本。
 
@@ -11,7 +11,7 @@
 - **样式**：运行时没有 path 图形，但有 `zstack`、`clip="capsule"`、`rect`、`ellipse`，可以拼出液面和波峰。还没有验证这种画法在 WidgetKit 和共用渲染器（Android、Windows、Linux）上效果是否一致。
 - **配置**：已经有原生配置表单（Countdown、Weather、Quick Launcher、Health Card 等），设置存在 `recordTemplate.config.v1`。但每个模板一种 kind，写死在 `ScriptWidgetRecordStore.swift` 的 `ScriptWidgetRecordKind` 里，目前有 14 种。每加一个可配置的小组件，Apple 和 Android 都要各写一份表单，扩不起来。
 - **Fork**：Mac 侧边栏有 "Remix (Duplicate)"，Android 有 "Duplicate"，iPhone 和 iPad 没有。
-- **数据**：`$system` 只给内存、磁盘、系统信息，不给整机 CPU 和网络流量；没有蓝牙设备电量和音频输出的 API。（CPU 和网络已在运行时 1.8 补上，见 P2。）
+- **数据**：`$system` 只给内存、磁盘、系统信息，不给整机 CPU 和网络流量；没有蓝牙设备电量和音频输出的 API。（CPU 和网络已在运行时 1.8 补上，蓝牙电量在运行时 1.9 补上，见 P2。）
 
 ## 阶段一览
 
@@ -133,7 +133,15 @@
   - 两个方法是同步的，和 `$system` 其他方法一样，不是 Promise。
   - `$system` 整体到处都有，所以没有 `isAvailable()`；改为 `$system.supports("cpuUsage")` 和 `$system.supports("networkThroughput")`，别的名字一律 `false`。Web 预览按两个方法的模拟数据回答它，模拟成错误就是 `false`。
   - Windows 和 Linux 只在真机上能验证数值；这次只跑了自动测试（见各平台的 testing.md）。System 小组件补全四项液面留到下一个 PR。
-- [ ] **蓝牙设备电量**：AirPods 左右耳和充电盒、鼠标、键盘、触控板。Mac 用 IOKit，Android 用蓝牙电量；需要一个新的包权限声明，只返回名称、类型、电量，不返回地址。
+- [x] **蓝牙设备电量**：AirPods 左右耳和充电盒、鼠标、键盘、触控板。Mac 用 IOKit，Android 用蓝牙电量；需要一个新的包权限声明，只返回名称、类型、电量，不返回地址。
+
+  结果：运行时 1.9，新的包权限 `bluetooth`（要求 `minimumRuntimeVersion` 1.9，否则校验报 `bluetooth_runtime`），新的命名空间 `$bluetooth`：`isAvailable()`、`authorizationStatus()`（`authorized`、`unavailable`，没声明权限是 `undeclared`）、`devices()` 返回 `{ status, items }`。每项只有 `name`（最多 64 个字符）、`kind`（`headphones`、`mouse`、`keyboard`、`trackpad`、`other`）、`battery`（`{ level }`，或耳机的 `{ left, right, case }`，都是 0…1）和 `charging`（`true`、`false`、不知道时 `null`），最多 16 项，按名称排序；地址、序列号和其他标识一律不返回。没声明权限拒绝 `[permission_denied]`，平台读不到拒绝 `[unsupported_platform]`。见 [Bluetooth battery levels](bluetooth-api.md)。和上面的写法不同的地方：
+
+  - **AirPods 哪里都读不到。** Mac 上 AirPods 的电量不在 I/O Registry 里，只有私有框架能读，所以 Mac 只列出 Apple 的蓝牙键盘、鼠标、触控板（`AppleDeviceManagementHIDEventService` 的 `BatteryPercent`），读注册表属性不需要新的 entitlement；`charging` 在 Mac 上总是 `null`。这台开发机上没签名读到了键盘和鼠标的电量，签名沙盒里的小组件扩展还没验证。左右耳和充电盒的字段保留在契约里，Web 的示例数据用到了，原生平台目前不会返回。
+  - **Android 不用蓝牙电量。** `BluetoothDevice.getBatteryLevel()` 不是公开 API；改用公开的 `InputDevice.getBatteryState()`（API 31），列出报告电量的外接输入设备（蓝牙或 USB 的鼠标、键盘、触控板、手柄），不需要任何 Android 权限，也就不需要 `BLUETOOTH_CONNECT`。耳机不是输入设备，所以不列出。
+  - Linux 读 `/sys/class/power_supply` 里 `scope` 为 `Device` 的电池（类型从名称推断），`status` 在 `/sys/class/rfkill` 里所有蓝牙无线电都关掉时为 `off`；BlueZ 把耳机电量放在系统总线上，没有读。Windows 没有给桌面应用读配件电量的公开 API，如实返回不支持。iPhone 和 iPad 同样不支持。
+  - 只有包权限这一道门：各平台读配件电量都不需要用户另外授权，所以没有原生设置页的开关。
+  - 真机上的 Mac 小组件、Android 和 Linux 的数值都还没验证（见各平台的 testing.md）。电量小组件留到下一个 PR。
 - [ ] **音频输出**：当前输出设备和音量，只读。切换设备和静音走 Mac 宿主的 Desktop Tools 页面（比照现有的 `scriptwidget://desktop-tools/...`），不让小组件直接改系统设置。
 
 ## P3 暂不做或延后

@@ -42,6 +42,7 @@ Build widgets for iPhone, iPad, Mac, Android, Windows and Linux with JavaScript 
 - [Runtime API contract](scriptwidget-runtime-api.md) — versioning and compatibility policy.
 - [Connected Services API](services-api.md) — authenticated GitHub profiles, per-widget access and editable Web mocks.
 - [Music playback API](music-api.md) — read-only playback snapshots (iPhone, iPad and Android) and editable Web samples.
+- [Bluetooth battery levels](bluetooth-api.md) — runtime 1.9 `$bluetooth`: read-only accessory batteries (Mac, Android and Linux), with the `bluetooth` permission.
 - [Visual Layout editing](visual-layout.md) — shared native/Web layer editing, properties, dragging and source preservation.
 - [Widget themes](widget-themes.md) — reusable color, font and spacing tokens saved in ordinary source.
 - [Studio assets](studio-assets.md) — package images and original JSX with retained provenance and licenses.

@@ -161,3 +161,5 @@ On 9 December 2026, the second ready-made widgets (Week, Agenda, Clock and Short
 On 9 December 2026, the third ready-made widgets (Note and System Capsule) passed `RenderTest` on the same emulator.
 
 On 9 December 2026, runtime 1.8 `$system.cpuUsage()` and `$system.networkThroughput()`, which Android reports as unsupported: after `build-shared-js.mjs`, `./gradlew :core:testDebugUnitTest :app:assembleDebug` built on an Apple silicon Mac, and `:core:testDebugUnitTest --rerun` ran 554 tests with one failure unrelated to this change (`GalleryInstallerTest.installsEveryCheckedInCatalogItemFromVerifiedBytes`: the test pins the current runtime at 1.6, and the first ready-made widgets require 1.7). The device suites were not run.
+
+On 10 December 2026, runtime 1.9 `$bluetooth` (`BluetoothModule`, `InputDevice.getBatteryState()`): after `build-shared-js.mjs`, `./gradlew :core:testDebugUnitTest :app:assembleDebug` passed on an Apple silicon Mac (557 JVM tests, 0 failures, including the new `BluetoothModuleTest` with a fake platform). The instrumented suites were not run and no real mouse or keyboard battery was read on a device or emulator.

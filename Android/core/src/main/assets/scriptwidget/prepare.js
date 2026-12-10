@@ -7,7 +7,7 @@ globalThis.__swPrepareBundle = (function () {
 const runtimeContract = Object.freeze({
   // Native 1.3 uses cooperative checks and disallows dynamic code. The web
   // host keeps its disposable Worker; both expose Calendar, with distinct caches.
-  nativeAPIVersion: "1.8",
+  nativeAPIVersion: "1.9",
   nativeCompilerFingerprint: "scriptwidget-babel-v5",
   apiVersion: "1.2",
   compilerFingerprint: "scriptwidget-babel-v2",
@@ -19,7 +19,7 @@ const runtimeContract = Object.freeze({
   maximumElementDepth: 64,
   maximumPropsPerElement: 128,
   maximumDataQueries: 8,
-  globalAPIs: Object.freeze(["$alarms", "$calendar", "$component", "$console", "$contacts", "$device", "$documents", "$dynamic_island", "$element", "$error", "$fetch", "$file", "$getenv", "$health", "$home", "$http", "$icloud", "$import", "$location", "$maps", "$music", "$notifications", "$photos", "$reminders", "$render", "$runtime", "$services", "$settings", "$storage", "$system", "$weather", "$xml", "console", "fetch"]),
+  globalAPIs: Object.freeze(["$alarms", "$bluetooth", "$calendar", "$component", "$console", "$contacts", "$device", "$documents", "$dynamic_island", "$element", "$error", "$fetch", "$file", "$getenv", "$health", "$home", "$http", "$icloud", "$import", "$location", "$maps", "$music", "$notifications", "$photos", "$reminders", "$render", "$runtime", "$services", "$settings", "$storage", "$system", "$weather", "$xml", "console", "fetch"]),
 });
 
 /// Bumped whenever the web host changes observable execution semantics.
@@ -785,7 +785,7 @@ function settingsRecord(declarations, values) {
 
 const runtimeAPIVersion = "1.0";
 const families = ["systemSmall", "systemMedium", "systemLarge", "systemExtraLarge", "systemExtraLargePortrait", "accessoryCircular", "accessoryRectangular", "accessoryInline"];
-const permissions = ["network", "location", "health", "calendar", "reminders", "remindersWrite", "photos", "services", "music", "storage", "icloud", "notifications", "calendarWrite", "maps", "weather", "alarms", "documents", "contacts", "home", "files"];
+const permissions = ["network", "location", "health", "calendar", "reminders", "remindersWrite", "photos", "services", "music", "storage", "icloud", "notifications", "calendarWrite", "maps", "weather", "alarms", "documents", "contacts", "home", "files", "bluetooth"];
 const manifestKeys = new Set(["formatVersion", "id", "name", "version", "runtimeVersion", "minimumRuntimeVersion", "timeline", "entry", "supportedFamilies", "permissions", "networkDomains", "plugins", "actions", "controls", "pushUpdates", "settings", "description", "category", "tags", "icon", "preview", "author", "license"]);
 const actionKeys = new Set(["id", "title", "description", "systemImage", "function"]);
 const controlKeys = new Set(["id", "type", "title", "subtitle", "systemImage", "action", "actionID", "stateKey"]);
@@ -924,6 +924,7 @@ function validateManifest(manifest, paths, { checkEntryExists = true } = {}) {
   if (new Set(manifest.permissions).size !== manifest.permissions.length) error("duplicate_permissions", "permissions must not contain duplicates.");
   if (manifest.permissions.some(p => ["notifications","calendarWrite","maps","weather","alarms","documents","contacts","home"].includes(p)) && !supportsMinimumRuntime("1.6", manifest.minimumRuntimeVersion ?? "0.0")) error("system_runtime", "System capabilities require minimumRuntimeVersion 1.6 or later.");
   if (manifest.permissions.includes("calendarWrite") && !manifest.permissions.includes("calendar")) error("calendar_write_permission", "calendarWrite also requires calendar.");
+  if (manifest.permissions.includes("bluetooth") && !supportsMinimumRuntime("1.9", manifest.minimumRuntimeVersion ?? "0.0")) error("bluetooth_runtime", "Bluetooth battery levels require minimumRuntimeVersion 1.9 or later.");
   if (manifest.permissions.includes("icloud") && (!/^1\.[0-9]+$/.test(manifest.minimumRuntimeVersion ?? "") || Number(manifest.minimumRuntimeVersion.split(".")[1]) < 5)) error("icloud_runtime", "iCloud JSON requires minimumRuntimeVersion 1.5 or later.");
   const network = manifest.permissions.includes("network");
   if (manifest.networkDomains.length && !network) error("undeclared_network", "networkDomains requires the network permission.");

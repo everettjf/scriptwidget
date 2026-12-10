@@ -118,6 +118,106 @@ final class RuntimeExecutionTests: XCTestCase {
 #endif
     }
 
+    private final class BluetoothProvider: ScriptWidgetBluetoothProviding {
+        var supported = true
+        var reads = 0
+        var accessories = [
+            ScriptWidgetBluetoothAccessory(name: "Magic Mouse", kind: "mouse", level: 0.51, charging: nil),
+            ScriptWidgetBluetoothAccessory(name: "Magic Keyboard", kind: "keyboard", level: 0.52, charging: false),
+        ]
+        func isSupported() -> Bool { supported }
+        func read() -> [ScriptWidgetBluetoothAccessory] { reads += 1; return accessories }
+    }
+
+    private func bluetoothOutput(permissions: [WidgetPackagePermission], provider: BluetoothProvider? = BluetoothProvider(), environments: [String: String] = ["widget-size": "medium"]) throws -> [String: Any] {
+        let package = makeTempPackage()
+        defer { try? FileManager.default.removeItem(at: package.path) }
+        let source = """
+        const show = (devices) => $render(<text>{JSON.stringify({ available: $bluetooth.isAvailable(), status: $bluetooth.authorizationStatus(), devices })}</text>);
+        $bluetooth.devices().then((value) => show({ value }), (error) => show({ error: String(error) }));
+        """
+        XCTAssertTrue(package.writeMainFile(content: source).0)
+        var manifest = WidgetPackageManifest.newProject(name: package.name)
+        manifest.permissions = permissions; manifest.minimumRuntimeVersion = "1.9"
+        let saved = package.writeManifest(manifest); XCTAssertTrue(saved.0, saved.1)
+        let runtime = ScriptWidgetRuntime(package: package, environments: environments)
+        runtime.runningState?.bluetoothProviderForTesting = provider
+        let result = runtime.executeJSXSyncForWidget(source)
+        XCTAssertNil(result.1, result.1?.displayMessage ?? "")
+        let text = collectText(try XCTUnwrap(result.0))
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any], text)
+    }
+
+    func testBluetoothBatteriesNeedTheDeclaredPermission() throws {
+        let provider = BluetoothProvider()
+        let denied = try bluetoothOutput(permissions: [], provider: provider)
+        XCTAssertEqual(denied["available"] as? Bool, false)
+        XCTAssertEqual(denied["status"] as? String, "undeclared")
+        XCTAssertEqual((denied["devices"] as? [String: Any])?["error"] as? String, "[permission_denied] Declare bluetooth in widget.json")
+        XCTAssertEqual(provider.reads, 0, "a refused call never reads accessories")
+
+        let allowed = try bluetoothOutput(permissions: [.bluetooth], provider: provider)
+        XCTAssertEqual(allowed["available"] as? Bool, true)
+        XCTAssertEqual(allowed["status"] as? String, "authorized")
+        let reply = try XCTUnwrap((allowed["devices"] as? [String: Any])?["value"] as? [String: Any], "\(allowed)")
+        XCTAssertEqual(reply["status"] as? String, "ok")
+        let items = try XCTUnwrap(reply["items"] as? [[String: Any]])
+        // Sorted by name; exactly name, kind, battery and charging.
+        XCTAssertEqual(items.map { $0["name"] as? String }, ["Magic Keyboard", "Magic Mouse"])
+        XCTAssertEqual(Set(items[0].keys), ["name", "kind", "battery", "charging"])
+        XCTAssertEqual(items[0]["battery"] as? [String: Double], ["level": 0.52])
+        XCTAssertEqual(items[0]["charging"] as? Bool, false)
+        XCTAssertTrue(items[1]["charging"] is NSNull)
+
+        // A future timeline entry cannot read live accessories.
+        let projected = try bluetoothOutput(permissions: [.bluetooth], environments: ["widget-size": "medium", "timeline-is-projection": "true"])
+        XCTAssertEqual((projected["devices"] as? [String: Any])?["error"] as? String, "[timeline_read_only] Read Bluetooth batteries in the current entry")
+    }
+
+    func testBluetoothIsUnsupportedOnIPhoneAndIPad() throws {
+        let unsupported = BluetoothProvider(); unsupported.supported = false
+        let values = try bluetoothOutput(permissions: [.bluetooth], provider: unsupported)
+        XCTAssertEqual(values["available"] as? Bool, false)
+        XCTAssertEqual(values["status"] as? String, "unavailable")
+        XCTAssertEqual((values["devices"] as? [String: Any])?["error"] as? String, "[unsupported_platform] $bluetooth.devices is not supported on iPhone and iPad in this release")
+        // The real provider: iPhone and iPad have no public accessory-battery API; the Mac reads the I/O Registry.
+#if os(macOS)
+        XCTAssertTrue(ScriptWidgetBluetoothSystemProvider().isSupported())
+#else
+        XCTAssertFalse(ScriptWidgetBluetoothSystemProvider().isSupported())
+        XCTAssertEqual(ScriptWidgetBluetoothSystemProvider().read(), [])
+#endif
+    }
+
+    func testBluetoothRulesBoundNamesKindsAndItems() {
+        XCTAssertEqual(ScriptWidgetBluetoothRules.kind(category: "Keyboard", name: "House Keyboard"), "keyboard")
+        XCTAssertEqual(ScriptWidgetBluetoothRules.kind(category: "Mouse", name: "Work"), "mouse")
+        XCTAssertEqual(ScriptWidgetBluetoothRules.kind(category: "Trackpad", name: "Desk"), "trackpad")
+        XCTAssertEqual(ScriptWidgetBluetoothRules.kind(category: nil, name: "AirPods Pro"), "headphones")
+        XCTAssertEqual(ScriptWidgetBluetoothRules.kind(category: nil, name: "Pen"), "other")
+        let long = ScriptWidgetBluetoothRules.name(" \u{202E}a\n" + String(repeating: "é", count: 100))
+        XCTAssertEqual(long?.count, 64); XCTAssertEqual(long?.first, "a")
+        XCTAssertNil(ScriptWidgetBluetoothRules.name("\u{200B}\n "))
+        XCTAssertNil(ScriptWidgetBluetoothRules.level(percent: 101)); XCTAssertNil(ScriptWidgetBluetoothRules.level(percent: -1))
+        XCTAssertEqual(ScriptWidgetBluetoothRules.level(percent: 52), 0.52)
+        let many = (0..<20).map { ScriptWidgetBluetoothAccessory(name: String(format: "Mouse %02d", $0), kind: "mouse", level: 0.5, charging: nil) }.reversed()
+        let bounded = ScriptWidgetBluetoothRules.bounded(Array(many))
+        XCTAssertEqual(bounded.count, ScriptWidgetBluetoothRules.maximumItems)
+        XCTAssertEqual(bounded.first?.name, "Mouse 00")
+    }
+
+    func testBluetoothPermissionRequiresRuntime19() {
+        let package = makeTempPackage()
+        defer { try? FileManager.default.removeItem(at: package.path) }
+        var manifest = WidgetPackageManifest.newProject(name: package.name)
+        manifest.permissions = [.bluetooth]
+        for (minimum, valid) in [("1.8", false), ("1.9", true)] {
+            manifest.minimumRuntimeVersion = minimum
+            let codes = WidgetPackageManifestValidator.validate(manifest, package: package, checkEntryExists: false).issues.map(\.code)
+            XCTAssertEqual(!codes.contains("bluetooth_runtime"), valid, minimum)
+        }
+    }
+
     func testSystemMetricsDifferencesSurviveWrapAndReset() {
         // user, system, idle, nice: 30 busy and 70 idle ticks, with user wrapping past 2^32.
         XCTAssertEqual(ScriptWidgetSystemMetrics.busyShare(before: [UInt32.max - 9, 100, 1_000, 5], after: [10, 110, 1_070, 5]), 0.3)

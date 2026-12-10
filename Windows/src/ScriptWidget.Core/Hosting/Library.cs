@@ -175,7 +175,7 @@ public sealed partial class Library
     /// </summary>
     public static IReadOnlyList<string> UnsupportedGlobals { get; } = Array.AsReadOnly(new[]
     {
-        "health", "calendar", "reminders", "photos", "contacts", "home", "icloud", "alarms", "maps", "services", "music", "notifications", "location", "documents",
+        "health", "calendar", "reminders", "photos", "contacts", "home", "icloud", "alarms", "maps", "services", "music", "notifications", "location", "documents", "bluetooth",
     });
     private static readonly Regex UnsupportedPattern = new(@"\$(" + string.Join('|', UnsupportedGlobals) + @")\b", RegexOptions.CultureInvariant);
     private static Regex UnsupportedAPI() => UnsupportedPattern;

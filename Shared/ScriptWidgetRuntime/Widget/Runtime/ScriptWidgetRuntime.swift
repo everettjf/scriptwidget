@@ -81,7 +81,7 @@ enum ScriptWidgetRuntimeContract {
     static let maximumPropsPerElement = 128
 
     static let globalAPIs = [
-        "$alarms", "$calendar", "$component", "$console", "$contacts",
+        "$alarms", "$bluetooth", "$calendar", "$component", "$console", "$contacts",
         "$device", "$documents", "$dynamic_island", "$element", "$error",
         "$fetch", "$file", "$getenv", "$health", "$home",
         "$http", "$icloud", "$import", "$location", "$maps",
@@ -558,6 +558,7 @@ class ScriptWidgetRuntime {
             runtimeContext["$photos"] = ScriptWidgetRuntimePhotos.self
             runtimeContext["$services"] = ScriptWidgetRuntimeServices.self
             runtimeContext["$music"] = ScriptWidgetRuntimeMusic.self
+            runtimeContext["$bluetooth"] = ScriptWidgetRuntimeBluetooth.self
             runtimeContext["$reminders"] = ScriptWidgetRuntimeReminders.self
             runtimeContext["$health"] = ScriptWidgetRuntimeHealth.self
             runtimeContext["$location"] = ScriptWidgetRuntimeLocation.self

@@ -90,7 +90,7 @@ Every bundled package that needs no live data produces the same element tree on 
 | `$device`, `$system`, `$storage`, `$file`, `fetch`, `$http`, `$xml` | Yes, with the same permissions, network-domain declarations, private-address refusal and budgets |
 | `$dataSource` (Data Source Plugins) | Yes |
 | `$weather` | Yes, the MET Norway forecast for supplied coordinates, as on Android |
-| `$calendar`, `$reminders`, `$health`, `$photos`, `$contacts`, `$documents`, `$home`, `$icloud`, `$alarms`, `$maps`, `$services`, `$music`, `$notifications`, `$location` | No. `isAvailable()` returns `false` and calls reject with `[unsupported_platform]` |
+| `$calendar`, `$reminders`, `$health`, `$photos`, `$contacts`, `$documents`, `$home`, `$icloud`, `$alarms`, `$maps`, `$services`, `$music`, `$notifications`, `$location`, `$bluetooth` | No. `isAvailable()` returns `false` and calls reject with `[unsupported_platform]` |
 
 Templates that use an API from the last row are left out of the template list.
 

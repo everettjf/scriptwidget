@@ -28,6 +28,7 @@ Existing data-method return formats are unchanged. Present manifests now undergo
 | `$location` | Yes | No | Yes; widgets see the position saved while the app was open | No | No |
 | `$health` | Yes | No | Health Connect; no ring goals or stand time | No | No |
 | `$music` | Yes | No | The active media session of any app | No | The active MPRIS player, read only |
+| `$bluetooth` (runtime 1.9) | No | Apple keyboards, mice and trackpads; no AirPods | External input devices that report a battery; no headphones | No | Accessories in /sys/class/power_supply; headphones only when their driver publishes a battery there |
 | `$alarms` | Yes | No | Yes, inexact, no system alarm UI | No | No |
 | `$reminders` | Yes | Yes | No | No | No |
 | `$home` | Yes | No | No | No | No |
@@ -39,6 +40,9 @@ Existing data-method return formats are unchanged. Present manifests now undergo
 | `$music.isAvailable()` | 1.4 | ios | Synchronous | musicRead | availability |
 | `$music.authorizationStatus()` | 1.4 | ios | Synchronous | musicRead | availability |
 | `$music.current()` | 1.4 | ios | Promise | musicRead | read |
+| `$bluetooth.isAvailable()` | 1.9 | macos | Synchronous | bluetoothRead | availability |
+| `$bluetooth.authorizationStatus()` | 1.9 | macos | Synchronous | bluetoothRead | availability |
+| `$bluetooth.devices()` | 1.9 | macos | Promise | bluetoothRead | read |
 | `$services.status(service)` | 1.4 | ios, macos | Promise | serviceAccount | read |
 | `$services.profile(service)` | 1.4 | ios, macos | Promise | serviceAccount | read |
 | `$device.screen()` | 1.0 | ios, macos | Synchronous | none | read |
@@ -166,6 +170,58 @@ Default editable preview sample:
   "duration": 224,
   "position": 86,
   "capturedAt": "2026-01-01T12:00:00Z"
+}
+```
+
+## bluetooth
+
+Runtime 1.9. Read-only battery levels of connected accessories. Requires bluetooth in widget.json (with minimumRuntimeVersion 1.9); without it isAvailable() is false, authorizationStatus() is undeclared and devices() rejects [permission_denied]. devices() resolves {status, items}: status is ok, or off when the platform reports the Bluetooth radio switched off; at most 16 items sorted by name, each exactly {name, kind, battery, charging}. name is at most 64 characters; kind is headphones, mouse, keyboard, trackpad or other; battery holds level, or left/right/case for headphones that report them, each 0 to 1; charging is true, false or null when unknown. Addresses, serial numbers and other identifiers are never returned. The Mac reads Apple keyboards, mice and trackpads from the I/O Registry (AirPods are not readable there); Android reads external input devices; Linux reads /sys/class/power_supply. iPhone, iPad and Windows reject [unsupported_platform]. Counts against the eight system-data queries and cannot run in future timeline entries or Live Activities. Web Studio returns editable samples, never this computer's accessories.
+
+**Runs on:** Mac (Apple keyboards, mice and trackpads; no AirPods), Android (External input devices that report a battery; no headphones), Linux (Accessories in /sys/class/power_supply; headphones only when their driver publishes a battery there). **Not on:** iPhone and iPad, Windows.
+
+### `$bluetooth.isAvailable`
+
+Default editable preview sample:
+
+```json
+true
+```
+
+### `$bluetooth.authorizationStatus`
+
+Default editable preview sample:
+
+```json
+"authorized"
+```
+
+### `$bluetooth.devices`
+
+Default editable preview sample:
+
+```json
+{
+  "status": "ok",
+  "items": [
+    {
+      "name": "AirPods Pro",
+      "kind": "headphones",
+      "battery": {
+        "left": 0.8,
+        "right": 0.75,
+        "case": 0.5
+      },
+      "charging": false
+    },
+    {
+      "name": "Magic Mouse",
+      "kind": "mouse",
+      "battery": {
+        "level": 0.62
+      },
+      "charging": null
+    }
+  ]
 }
 ```
 

@@ -56,6 +56,9 @@ class SystemStores private constructor(context: Context, notificationReceiver: C
     val musicPlatform = AndroidMusicPlatform(appContext, MediaSessionAccessService::class.java)
     val music = MusicModule(musicPlatform, prompts)
 
+    /** Runtime 1.9: accessory batteries from the public input-device API; no Android permission. */
+    val bluetooth = BluetoothModule(InputDeviceBatteryPlatform(appContext))
+
     val mapsPlatform = AndroidMapsPlatform(appContext)
     val maps = MapsModule(mapsPlatform)
 
@@ -65,7 +68,7 @@ class SystemStores private constructor(context: Context, notificationReceiver: C
     val cloud = CloudJsonModule(cloudStore)
 
     /** The modules to pass to `WidgetRuntime(context, extraModules)`. */
-    val modules: List<NativeModule> = listOf(location, calendar, photos, notifications, services, health, weather, alarms, documents, contacts, music, maps, cloud)
+    val modules: List<NativeModule> = listOf(location, calendar, photos, notifications, services, health, weather, alarms, documents, contacts, music, maps, cloud, bluetooth)
 
     /**
      * Removes everything the Android 1.1 APIs keep for a deleted installation: its alarms and
