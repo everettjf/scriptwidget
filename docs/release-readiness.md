@@ -82,11 +82,11 @@ The editor budgets are enforced by repeated CodeMirror state creation and edit t
 
 ### GitHub releases
 
-The repository's Releases list holds five products, told apart by tag prefix: `v<version>` for the Apple apps, `android-v<version>` for Android, `windows-v<version>` for Windows, `linux-v<version>` for Linux and `cli-v<version>` for the command line tool.
+The repository's Releases list holds five products, told apart by tag prefix: `v<version>` for the Apple apps, `android-v<version>` for Android, `windows-v<version>` for Windows, `linux-v<version>` for Linux and `cli-v<version>` for the command line tool. One more, `ios-unsigned-ipa`, is a prerelease that only holds the newest unsigned IPA under a fixed name.
 
 - The newest app release (Apple, Android, Windows or Linux) carries the Latest mark, so the repository page shows a recent date. Create it with `gh release create … --latest`.
 - A command line tool release never takes the mark, and neither does a preview of an app (such as Windows 0.1.0 or Linux 0.1.0): create these with `--latest=false`.
-- When an Apple version goes live on the App Store, tag the commit it was built from as `v<version>` and create a release with the App Store release notes and the two App Store links. Pushing the tag starts the **iOS unsigned IPA** workflow, which builds that commit and attaches `ScriptWidget-<version>-unsigned.ipa` and its `.sha256` to the release once it exists (it waits up to 30 minutes); see [Unsigned IPA](unsigned-ipa.md). Start the workflow by hand with the tag to add the IPA to an older release.
+- When an Apple version goes live on the App Store, tag the commit it was built from as `v<version>` and create a release with the App Store release notes and the two App Store links. Pushing the tag starts the **iOS unsigned IPA** workflow, which builds that commit and attaches `ScriptWidget-<version>-unsigned.ipa` and its `.sha256` to the release once it exists (it waits up to 30 minutes); see [Unsigned IPA](unsigned-ipa.md). For the newest tag it also replaces `ScriptWidget-unsigned.ipa` on the `ios-unsigned-ipa` prerelease, the fixed address the website links to; that prerelease is never marked Latest. Start the workflow by hand with the tag to add the IPA to an older release.
 - Do not publish a release without notes.
 
 ### Apple build/upload and manual review
