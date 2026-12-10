@@ -49,7 +49,7 @@ impl Fixture {
     }
 
     fn installer(&self) -> GalleryInstaller<'_> {
-        GalleryInstaller::new(&self.transport, &self.registry, &self.packages, &self.skills, &self.downloads).runtime_api_version(Some("1.6")).carried_files(&[".installation"])
+        GalleryInstaller::new(&self.transport, &self.registry, &self.packages, &self.skills, &self.downloads).runtime_api_version(Some("1.7")).carried_files(&[".installation"])
     }
 
     fn install(&self, item: &GalleryItem) -> Result<GalleryInstalledRecord, GalleryError> {
@@ -294,7 +294,7 @@ fn manifest_identity_or_version_mismatch_installs_nothing() {
 fn widgets_requiring_a_newer_runtime_api_are_refused() {
     let fixture = Fixture::new();
     let manifest = |extra: &str| widget_manifest(WIDGET_ID, WIDGET_NAME, "1.0.0", extra);
-    for extra in [",\"minimumRuntimeVersion\":\"1.7\"", ",\"minimumRuntimeVersion\":\"2.0\"", ",\"minimumRuntimeVersion\":\"latest\"", ",\"minimumRuntimeVersion\":3"] {
+    for extra in [",\"minimumRuntimeVersion\":\"1.8\"", ",\"minimumRuntimeVersion\":\"2.0\"", ",\"minimumRuntimeVersion\":\"latest\"", ",\"minimumRuntimeVersion\":3"] {
         let (item, files) = widget_with("1.0.0", Some(&manifest(extra)), &[]);
         fixture.transport.serve_all(&files);
         assert!(assert_kind(GalleryErrorKind::Install, fixture.install(&item)).message.contains("Runtime API"), "{extra}");
