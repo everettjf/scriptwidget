@@ -1,6 +1,6 @@
 # ScriptWidget Runtime API
 
-> Generated from Studio's static API metadata (schema v1, runtime 1.7). The native runtime switch is authoritative. Do not edit by hand.
+> Generated from Studio's static API metadata (schema v1, runtime 1.8). The native runtime switch is authoritative. Do not edit by hand.
 
 ## Which systems each component runs on
 
@@ -857,24 +857,27 @@ Interactive widget toggle. A declared actionID requires a package-relative stora
 - `$device.isdarkmode`: Device values depend on hardware. Some legacy Mac values are placeholders; inspect the API documentation before using them as measurements.
 - `$device.totalDiskSpace`: Device values depend on hardware. Some legacy Mac values are placeholders; inspect the API documentation before using them as measurements.
 - `$device.freeDiskSpace`: Device values depend on hardware. Some legacy Mac values are placeholders; inspect the API documentation before using them as measurements.
-- `$system.appInfo`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.locale`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.preferredLanguages`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.timeZone`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.is24HourClock`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.calendarInfo`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.systemUptime`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.memory`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.thermalState`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.lowPowerMode`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.brightness`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.reduceMotionEnabled`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.platform`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.hostName`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.processName`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.osVersionString`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.processorCount`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
-- `$system.activeProcessorCount`: System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
+- `$system.appInfo`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.locale`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.preferredLanguages`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.timeZone`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.is24HourClock`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.calendarInfo`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.systemUptime`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.memory`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.thermalState`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.lowPowerMode`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.brightness`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.reduceMotionEnabled`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.platform`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.hostName`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.processName`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.osVersionString`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.processorCount`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.activeProcessorCount`: System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+- `$system.cpuUsage`: Runtime 1.8. Whole-machine CPU busy share, a number from 0 to 1. Read-only, no permission. Two samples of the machine's cumulative counters about 200 ms apart, taken when the script asks; a second call within a second reuses the result. iPhone, iPad and Android throw [unsupported_platform]: check $system.supports("cpuUsage") first.
+- `$system.networkThroughput`: Runtime 1.8. {receivedBytesPerSecond, sentBytesPerSecond} summed over every network interface except the loopback (a VPN's traffic also counts on the interface it runs over). Read-only, no permission. Two samples of the machine's cumulative counters about 200 ms apart, taken when the script asks; a second call within a second reuses the result. iPhone, iPad and Android throw [unsupported_platform]: check $system.supports("networkThroughput") first.
+- `$system.supports`: Runtime 1.8. Whether this system can answer $system.cpuUsage() ("cpuUsage") or $system.networkThroughput() ("networkThroughput"). Any other name is false. Use it instead of try/catch to choose a fallback display.
 - `$photos.isAvailable`: Requires photos permission and explicit native photo/album selection (none by default). Limited Photos authorization is supported. items({limit:1..4,offset:0..63,maxAgeSeconds:0..86400}) returns bounded, metadata-stripped JPEG thumbnails as image data URLs. Four 768px / 128KiB thumbnails at most; private snapshots expire after 24h and are rechecked against current access, selected sources and asset revisions. Cloud-only items report unavailableCount; download them in Photos first. Future timeline/Live Activity presentations read matching snapshots only. Web uses editable sample data and photosSelection IDs; no actual library access.
 - `$photos.authorizationStatus`: Requires photos permission and explicit native photo/album selection (none by default). Limited Photos authorization is supported. items({limit:1..4,offset:0..63,maxAgeSeconds:0..86400}) returns bounded, metadata-stripped JPEG thumbnails as image data URLs. Four 768px / 128KiB thumbnails at most; private snapshots expire after 24h and are rechecked against current access, selected sources and asset revisions. Cloud-only items report unavailableCount; download them in Photos first. Future timeline/Live Activity presentations read matching snapshots only. Web uses editable sample data and photosSelection IDs; no actual library access.
 - `$photos.requestAuthorization`: Requires photos permission and explicit native photo/album selection (none by default). Limited Photos authorization is supported. items({limit:1..4,offset:0..63,maxAgeSeconds:0..86400}) returns bounded, metadata-stripped JPEG thumbnails as image data URLs. Four 768px / 128KiB thumbnails at most; private snapshots expire after 24h and are rechecked against current access, selected sources and asset revisions. Cloud-only items report unavailableCount; download them in Photos first. Future timeline/Live Activity presentations read matching snapshots only. Web uses editable sample data and photosSelection IDs; no actual library access.

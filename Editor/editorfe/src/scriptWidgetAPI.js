@@ -6,7 +6,7 @@ import { dataAPICatalog } from "./dataAPICatalog.js";
 // authority; tests verify that this metadata stays aligned with it.
 export const scriptWidgetAPI = {
   "schemaVersion": 1,
-  "runtimeVersion": "1.7",
+  "runtimeVersion": "1.8",
   "documentation": "Public JSX surface shared by ScriptWidget Runtime and Studio.",
   "platforms": {
     "ios": "16.0",

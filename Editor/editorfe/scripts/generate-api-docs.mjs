@@ -52,8 +52,10 @@ for (const group of [...new Set(dataAPICatalog.map((item) => item.group))]) {
   const row = platformRow(`$${group}`);
   if (!row) throw new Error(`platformSupport.js has no row for $${group}`);
   for (const item of dataAPICatalog.filter((entry) => entry.group === group)) {
+    // A method with a row of its own (such as $system.cpuUsage) answers for itself.
+    const own = platformRow(item.id) ?? row;
     for (const id of ["ios", "macos"]) {
-      if (item.platforms.includes(id) !== (row[id] !== false)) {
+      if (item.platforms.includes(id) !== (own[id] !== false)) {
         throw new Error(`${item.id}: platformSupport.js and dataAPICatalog.js disagree about ${id}`);
       }
     }
@@ -137,7 +139,9 @@ for (const group of [...new Set(dataAPICatalog.map((item) => item.group))]) {
   const entries = dataAPICatalog.filter((item) => item.group === group);
   dataLines.push(`## ${group}`, "", entries[0].notes, "", `**Runs on:** ${sentence(platformRow(`$${group}`))}`, "");
   for (const entry of entries) {
-    dataLines.push(`### \`${entry.id}\``, "", "Default editable preview sample:", "", "```json", JSON.stringify(entry.value, null, 2), "```", "");
+    dataLines.push(`### \`${entry.id}\``, "");
+    if (platformRow(entry.id)) dataLines.push(entry.notes, "", `**Runs on:** ${sentence(platformRow(entry.id))}`, "");
+    dataLines.push("Default editable preview sample:", "", "```json", JSON.stringify(entry.value, null, 2), "```", "");
   }
 }
 await writeFile(new URL("../../../docs/data-api-catalog.md", import.meta.url), `${dataLines.join("\n").trimEnd()}\n`);

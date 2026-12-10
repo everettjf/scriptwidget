@@ -353,3 +353,5 @@ On 9 December 2026, the first ready-made widgets (Battery, Countdown, Timer and 
 On 9 December 2026, the second ready-made widgets (Week, Agenda, Clock and Shortcuts Capsule) were added to the reviewed render list; covered only by the hosted jobs of their pull request.
 
 On 9 December 2026, the third ready-made widgets (Note and System Capsule) were added to the reviewed render list; covered only by the hosted jobs.
+
+On 9 December 2026, runtime 1.8 `$system.cpuUsage()` and `$system.networkThroughput()` (`SystemMetrics`, `GetSystemTimes` and the IP statistics of every interface but the loopback): `ScriptWidget.Core` and `ScriptWidget.Core.Tests`, including the new `SystemMetricsTests`, compiled on an Apple silicon Mac with `dotnet build -p:EnableWindowsTargeting=true -p:WindowsAppSDKSelfContained=false`. The tests did not run there; they are left to the hosted x64 and ARM64 jobs. Not run on a Windows computer, and the values were not compared with Task Manager.

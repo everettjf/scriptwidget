@@ -13,6 +13,7 @@ Existing data-method return formats are unchanged. Present manifests now undergo
 | API | iPhone and iPad | Mac | Android | Windows | Linux |
 | --- | --- | --- | --- | --- | --- |
 | `$device`, `$system`, `$storage`, `$file`, `fetch`, `$http`, `$xml` | Yes | Yes | Yes | Yes | Yes |
+| `$system.cpuUsage()`, `$system.networkThroughput()` (runtime 1.8) | No | Yes | No | Yes | Yes |
 | `$settings` (Settings 1.0) | Yes | Yes | Yes | The declared defaults; the management window has no settings form yet | The declared defaults; the management window has no settings form yet |
 | `$dataSource` (Data Source Plugins) | Yes | Yes | Yes | Yes | Yes |
 | `$weather` | Yes | Yes | Yes | Yes | Yes |
@@ -67,6 +68,9 @@ Existing data-method return formats are unchanged. Present manifests now undergo
 | `$system.osVersionString()` | 1.0 | ios, macos | Synchronous | none | read |
 | `$system.processorCount()` | 1.0 | ios, macos | Synchronous | none | read |
 | `$system.activeProcessorCount()` | 1.0 | ios, macos | Synchronous | none | read |
+| `$system.cpuUsage()` | 1.8 | macos | Synchronous | none | read |
+| `$system.networkThroughput()` | 1.8 | macos | Synchronous | none | read |
+| `$system.supports(name)` | 1.8 | ios, macos | Synchronous | none | availability |
 | `$photos.isAvailable()` | 1.4 | ios, macos | Synchronous | photosRead | availability |
 | `$photos.authorizationStatus()` | 1.4 | ios, macos | Synchronous | photosRead | availability |
 | `$photos.requestAuthorization()` | 1.4 | ios, macos | Promise | photosRead | authorization |
@@ -283,7 +287,7 @@ Default editable preview sample:
 
 ## system
 
-System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable.
+System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
 
 **Runs on:** iPhone and iPad, Mac, Android, Windows, Linux.
 
@@ -446,6 +450,41 @@ Default editable preview sample:
 
 ```json
 6
+```
+
+### `$system.cpuUsage`
+
+Runtime 1.8. Whole-machine CPU busy share, a number from 0 to 1. Read-only, no permission. Two samples of the machine's cumulative counters about 200 ms apart, taken when the script asks; a second call within a second reuses the result. iPhone, iPad and Android throw [unsupported_platform]: check $system.supports("cpuUsage") first.
+
+**Runs on:** Mac, Windows, Linux. **Not on:** iPhone and iPad, Android.
+
+Default editable preview sample:
+
+```json
+0.32
+```
+
+### `$system.networkThroughput`
+
+Runtime 1.8. {receivedBytesPerSecond, sentBytesPerSecond} summed over every network interface except the loopback (a VPN's traffic also counts on the interface it runs over). Read-only, no permission. Two samples of the machine's cumulative counters about 200 ms apart, taken when the script asks; a second call within a second reuses the result. iPhone, iPad and Android throw [unsupported_platform]: check $system.supports("networkThroughput") first.
+
+**Runs on:** Mac, Windows, Linux. **Not on:** iPhone and iPad, Android.
+
+Default editable preview sample:
+
+```json
+{
+  "receivedBytesPerSecond": 1250000,
+  "sentBytesPerSecond": 240000
+}
+```
+
+### `$system.supports`
+
+Default editable preview sample:
+
+```json
+true
 ```
 
 ## photos

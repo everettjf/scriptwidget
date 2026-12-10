@@ -159,3 +159,5 @@ On 9 December 2026, the first ready-made widgets (Battery, Countdown, Timer and 
 On 9 December 2026, the second ready-made widgets (Week, Agenda, Clock and Shortcuts Capsule) passed `RenderTest` on the same emulator after `build-shared-js.mjs`. Not placed on a home screen; the Shortcuts buttons open an Apple-only link and do nothing useful on Android.
 
 On 9 December 2026, the third ready-made widgets (Note and System Capsule) passed `RenderTest` on the same emulator.
+
+On 9 December 2026, runtime 1.8 `$system.cpuUsage()` and `$system.networkThroughput()`, which Android reports as unsupported: after `build-shared-js.mjs`, `./gradlew :core:testDebugUnitTest :app:assembleDebug` built on an Apple silicon Mac, and `:core:testDebugUnitTest --rerun` ran 554 tests with one failure unrelated to this change (`GalleryInstallerTest.installsEveryCheckedInCatalogItemFromVerifiedBytes`: the test pins the current runtime at 1.6, and the first ready-made widgets require 1.7). The device suites were not run.

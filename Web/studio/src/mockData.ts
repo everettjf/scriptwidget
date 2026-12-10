@@ -5,7 +5,8 @@ import { sampleNetworkResponses } from "./sampleNetworkResponses.ts";
 export type MockValue = null | boolean | number | string | MockValue[] | { [key: string]: MockValue };
 export type MockObject = { [key: string]: MockValue };
 export interface MockAPI { operation?: string; id: string; group: string; value: MockValue; legacy?: string[] }
-export const mockAPIs: MockAPI[] = dataAPICatalog;
+// $system.supports(name) is not mocked: the preview answers it from the cpuUsage and networkThroughput mocks.
+export const mockAPIs: MockAPI[] = dataAPICatalog.filter((api) => api.id !== "$system.supports");
 // Dark appearance follows the preview setting until a user explicitly mocks it.
 export const isObject = (value: unknown): value is MockObject => value !== null && typeof value === "object" && !Array.isArray(value);
 export function sampleFixtures(): MockObject {

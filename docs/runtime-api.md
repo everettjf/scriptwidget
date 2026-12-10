@@ -1,8 +1,10 @@
-# ScriptWidget runtime API 1.7
+# ScriptWidget runtime API 1.8
 
 The public JavaScript/JSX host contract is versioned independently from the app. Scripts can read `$runtime.apiVersion` and must feature-detect optional device capabilities.
 
 ## Global API
+
+Version 1.8 adds two read-only measurements of the whole machine to `$system`: `cpuUsage()` returns the CPU busy share from 0 to 1, and `networkThroughput()` returns `{ receivedBytesPerSecond, sentBytesPerSecond }` summed over every network interface except the loopback. The host takes two samples about 200 ms apart when the script asks, and reuses the result for a second. They need no permission. The Mac, Windows and Linux measure them; iPhone, iPad and Android throw `[unsupported_platform]`. `$system.supports("cpuUsage")` and `$system.supports("networkThroughput")` tell a script which it can call, so it can show something else without a `try`/`catch`. A widget that calls them should declare `minimumRuntimeVersion` 1.8.
 
 Version 1.7 adds read-only `$settings` and the `settings` manifest field: a widget declares settings, the app draws a form, and the script reads the chosen values. See [Widget settings](settings-api.md).
 
@@ -24,6 +26,7 @@ A widget package installs on every system, but not every API has something behin
 | API | iPhone and iPad | Mac | Android | Windows | Linux |
 | --- | --- | --- | --- | --- | --- |
 | `$device`, `$system`, `$storage`, `$file`, `fetch`, `$http`, `$xml` | Yes | Yes | Yes | Yes | Yes |
+| `$system.cpuUsage()`, `$system.networkThroughput()` (runtime 1.8) | No | Yes | No | Yes | Yes |
 | `$settings` (Settings 1.0) | Yes | Yes | Yes | The declared defaults; the management window has no settings form yet | The declared defaults; the management window has no settings form yet |
 | `$dataSource` (Data Source Plugins) | Yes | Yes | Yes | Yes | Yes |
 | `$weather` | Yes | Yes | Yes | Yes | Yes |

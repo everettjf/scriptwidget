@@ -11,7 +11,7 @@
 - **样式**：运行时没有 path 图形，但有 `zstack`、`clip="capsule"`、`rect`、`ellipse`，可以拼出液面和波峰。还没有验证这种画法在 WidgetKit 和共用渲染器（Android、Windows、Linux）上效果是否一致。
 - **配置**：已经有原生配置表单（Countdown、Weather、Quick Launcher、Health Card 等），设置存在 `recordTemplate.config.v1`。但每个模板一种 kind，写死在 `ScriptWidgetRecordStore.swift` 的 `ScriptWidgetRecordKind` 里，目前有 14 种。每加一个可配置的小组件，Apple 和 Android 都要各写一份表单，扩不起来。
 - **Fork**：Mac 侧边栏有 "Remix (Duplicate)"，Android 有 "Duplicate"，iPhone 和 iPad 没有。
-- **数据**：`$system` 只给内存、磁盘、系统信息，不给整机 CPU 和网络流量；没有蓝牙设备电量和音频输出的 API。
+- **数据**：`$system` 只给内存、磁盘、系统信息，不给整机 CPU 和网络流量；没有蓝牙设备电量和音频输出的 API。（CPU 和网络已在运行时 1.8 补上，见 P2。）
 
 ## 阶段一览
 
@@ -126,7 +126,13 @@
 
 每个 API 单独一个 PR，运行时升一个小版本，同步编辑器补全、[Platform support](platform-support.md)、API 文档和执行测试。平台没有对应能力时 `isAvailable()` 返回 `false`，调用返回 `[unsupported_platform]`。
 
-- [ ] **CPU 和网络**：`$system.cpuUsage()`、网络吞吐。Mac、Windows、Linux 能实现；iPhone、iPad、Android 如实返回不可用。做好后把 System 小组件补全成 CPU、内存、网络、磁盘四项液面。
+- [x] **CPU 和网络**：`$system.cpuUsage()`、网络吞吐。Mac、Windows、Linux 能实现；iPhone、iPad、Android 如实返回不可用。做好后把 System 小组件补全成 CPU、内存、网络、磁盘四项液面。
+
+  结果：运行时 1.8。`$system.cpuUsage()` 返回整机 CPU 忙碌比例 0…1，`$system.networkThroughput()` 返回 `{ receivedBytesPerSecond, sentBytesPerSecond }`（除回环外所有网卡之和）。宿主在脚本调用时取两次累计计数、间隔约 200 毫秒，一秒内再调用复用结果。Mac 用 `host_statistics` 和 `getifaddrs`，Windows 用 `GetSystemTimes` 和网卡 IP 统计，Linux 读 `/proc/stat` 和 `/proc/net/dev`。iPhone、iPad、Android 调用时抛出 `[unsupported_platform]`。和上面的写法不同的地方：
+
+  - 两个方法是同步的，和 `$system` 其他方法一样，不是 Promise。
+  - `$system` 整体到处都有，所以没有 `isAvailable()`；改为 `$system.supports("cpuUsage")` 和 `$system.supports("networkThroughput")`，别的名字一律 `false`。Web 预览按两个方法的模拟数据回答它，模拟成错误就是 `false`。
+  - Windows 和 Linux 只在真机上能验证数值；这次只跑了自动测试（见各平台的 testing.md）。System 小组件补全四项液面留到下一个 PR。
 - [ ] **蓝牙设备电量**：AirPods 左右耳和充电盒、鼠标、键盘、触控板。Mac 用 IOKit，Android 用蓝牙电量；需要一个新的包权限声明，只返回名称、类型、电量，不返回地址。
 - [ ] **音频输出**：当前输出设备和音量，只读。切换设备和静音走 Mac 宿主的 Desktop Tools 页面（比照现有的 `scriptwidget://desktop-tools/...`），不让小组件直接改系统设置。
 

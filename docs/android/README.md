@@ -89,6 +89,7 @@ The package format, manifest, permissions and runtime API version are the same. 
 | `$contacts` | System contact picker | No contacts permission; fields are stored when picked |
 | `$music` | Active media session of any app | Needs notification-listener access; `provider` is `androidMediaSession` |
 | `$dataSource` | Data Source Plugin 1.0 | Same as iOS |
+| `$system.cpuUsage`, `$system.networkThroughput` | None | Not measured, as on iPhone: calls throw `[unsupported_platform]` and `$system.supports(name)` is `false`. Android 8 and later do not let apps read the whole machine's CPU counters; network throughput (`TrafficStats`) is not implemented in this release |
 | `$maps` | `android.location.Geocoder` | `geocode` and `reverseGeocode` work. `search` finds named places and addresses, not business categories. `snapshot` is not supported |
 | `$icloud` | A sync folder the user picks (Storage Access Framework) or a folder on this device only | The same revision file layout as iOS. Syncs between Android devices that share the folder; sharing with an iPhone is not possible today (see below) |
 

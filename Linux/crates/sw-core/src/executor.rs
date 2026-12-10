@@ -223,6 +223,11 @@ impl ScriptExecutor {
                 "package.read" => Ok(normalize_package_path(payload).and_then(|path| request.files.read_text(&path))),
                 "package.exists" => Ok(Some(if normalize_package_path(payload).is_some_and(|path| request.files.exists(&path)) { "1" } else { "0" }.into())),
                 "xml.parse" => Ok(Some(crate::xml::parse(payload.unwrap_or("")))),
+                // Runtime 1.8. Read-only measurements of the whole machine; no permission.
+                "system.cpuUsage" => crate::api::system::cpu_usage().map(|value| Some(value.to_string())).ok_or_else(|| "[unavailable] CPU usage could not be measured".to_owned()),
+                "system.networkThroughput" => crate::api::system::network_throughput()
+                    .map(|(received, sent)| Some(stringify(&json!({ "receivedBytesPerSecond": received, "sentBytesPerSecond": sent }))))
+                    .ok_or_else(|| "[unavailable] Network throughput could not be measured".to_owned()),
                 "support.script" => Ok(self.scripts.support_script(payload.unwrap_or("")).map(|text| text.to_string())),
                 "session.appearance" => {
                     request.session.read_appearance.store(true, Ordering::SeqCst);
@@ -268,6 +273,9 @@ impl ScriptExecutor {
             }
             engine.evaluate(&asset("kernel.js")?, "kernel.js")?;
             let mut supported: Vec<&str> = Vec::new();
+            if crate::api::system::metrics_supported() {
+                supported.extend(["$system.cpuUsage", "$system.networkThroughput"]);
+            }
             for api in request.modules.iter().flat_map(|module| module.apis().iter().copied()) {
                 if !supported.contains(&api) {
                     supported.push(api);
