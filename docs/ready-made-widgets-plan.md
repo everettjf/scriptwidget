@@ -142,7 +142,7 @@
   - **Android 不用蓝牙电量。** `BluetoothDevice.getBatteryLevel()` 不是公开 API；改用公开的 `InputDevice.getBatteryState()`（API 31），列出报告电量的外接输入设备（蓝牙或 USB 的鼠标、键盘、触控板、手柄），不需要任何 Android 权限，也就不需要 `BLUETOOTH_CONNECT`。耳机不是输入设备，所以不列出。
   - Linux 读 `/sys/class/power_supply` 里 `scope` 为 `Device` 的电池（类型从名称推断），`status` 在 `/sys/class/rfkill` 里所有蓝牙无线电都关掉时为 `off`；BlueZ 把耳机电量放在系统总线上，没有读。Windows 没有给桌面应用读配件电量的公开 API，如实返回不支持。iPhone 和 iPad 同样不支持。
   - 只有包权限这一道门：各平台读配件电量都不需要用户另外授权，所以没有原生设置页的开关。
-  - 真机上的 Mac 小组件、Android 和 Linux 的数值都还没验证（见各平台的 testing.md）。电量小组件留到下一个 PR。
+  - 真机上的 Mac 小组件、Android 和 Linux 的数值都还没验证（见各平台的 testing.md）。电量小组件后来做成了 **Bluetooth Capsule**（运行时 1.9，权限 `bluetooth`）：液面是电量最低的配件，或者设置里写了名字的那一个；低于设置的百分比变红，充电时名字后面加闪电；中号下面列出其余最多三个。iPhone、iPad、Windows 上显示“Not available on this device.”。AirPods 读不到，所以预览图用的是键盘、鼠标、触控板的模拟数据。原生对照的 prelude 把 `$bluetooth` 固定成 iPhone 的行为（读不到）。
 - [x] **音频输出**：当前输出设备和音量，只读。切换设备和静音走 Mac 宿主的 Desktop Tools 页面（比照现有的 `scriptwidget://desktop-tools/...`），不让小组件直接改系统设置。
 
   结果：运行时 1.10，`$system.audioOutput()` 返回 `{ name, kind, volume, muted }`，没有输出设备时返回 `null`。`name` 最多 64 个字符；`kind` 是 `speaker`、`headphones`、`bluetooth`、`usb`、`hdmi`、`airplay`、`other`；`volume` 是 0…1，设备没有可读音量时为 `null`；`muted` 不知道时为 `null`。设备 UID、型号标识、蓝牙地址、USB 序列号一律不返回。见 [Audio output](audio-api.md)。和上面的写法不同的地方：

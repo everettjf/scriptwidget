@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T15:58:18.160Z",
+  "generatedAt": "2026-12-10T16:11:30.914Z",
   "items": [
     {
       "author": "ScriptWidget Community",
@@ -1625,6 +1625,51 @@
         "capsule"
       ],
       "version": "1.1.0"
+    },
+    {
+      "author": "ScriptWidget",
+      "featured": true,
+      "files": [
+        {
+          "bytes": 7145,
+          "path": "main.jsx",
+          "sha256": "cfc1ad6562c368652a7f2cdb27358f38d9394d6d1b70e81553c1e2c75e462a80",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/bluetooth-capsule/main.jsx"
+        },
+        {
+          "bytes": 337,
+          "path": "meta.json",
+          "sha256": "35e9b29109cfaa62f461bb97f1576757a819f478c86bc6bbd0b034596f412871",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/bluetooth-capsule/meta.json"
+        },
+        {
+          "bytes": 65903,
+          "path": "preview.png",
+          "sha256": "5c2cd114f181eb11981ab95bdb2f34b1d5d20220c261e088d6c38c179d6e74c9",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/bluetooth-capsule/preview.png"
+        },
+        {
+          "bytes": 1041,
+          "path": "widget.json",
+          "sha256": "863b061b0353e77b6dd6da72eebad75ebbe3978740bdb5547bc5efdba5c84f3b",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/bluetooth-capsule/widget.json"
+        }
+      ],
+      "id": "app.scriptwidget.template.bluetooth-capsule",
+      "kind": "widget",
+      "license": "MIT",
+      "minimumRuntimeVersion": "1.0",
+      "name": "Bluetooth Capsule",
+      "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/bluetooth-capsule",
+      "summary": "Requires Runtime API 1.9. The battery of a mouse, keyboard or trackpad as a liquid level, with the others under it.",
+      "symbol": "keyboard",
+      "tags": [
+        "bluetooth",
+        "battery",
+        "accessory",
+        "capsule"
+      ],
+      "version": "1.0.0"
     }
   ],
   "repository": "https://github.com/everettjf/scriptwidget",

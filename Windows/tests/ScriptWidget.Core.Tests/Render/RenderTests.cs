@@ -35,7 +35,7 @@ public class RenderTests(RendererFixture fixture, ITestOutputHelper output) : IC
         "api/gradient", "component/chart", "component/gauge", "component/ring", "component/text", "template/Activity Rings",
         "template/Animation Clock", "template/Month Calendar", "template/Personal Dashboard", "template/Weather Glance",
         "template/Shape", "component/icon", "template/Daily Agenda", "template/System Status Panel", "template/Liquid Capsule",
-        "template/Battery Capsule", "template/Countdown Capsule", "template/Timer Capsule", "template/Weather Capsule",
+        "template/Battery Capsule", "template/Bluetooth Capsule", "template/Countdown Capsule", "template/Timer Capsule", "template/Weather Capsule",
         "template/Week Capsule", "template/Agenda Capsule", "template/Clock Capsule", "template/Shortcuts Capsule",
         "template/Note Capsule", "template/System Capsule",
     ];
