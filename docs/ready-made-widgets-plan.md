@@ -1,6 +1,6 @@
 # 开箱即用的小组件：计划
 
-更新日期：2026-12-10。状态：P0、S1、S2 完成；P1 三批都完成；P2 的三个只读 API 都完成：CPU 和网络（运行时 1.8）、蓝牙电量（运行时 1.9）、音频输出（运行时 1.10）；Mac 宿主切换音频输出的页面和对应小组件还没做。
+更新日期：2026-12-10。状态：P0、S1、S2 完成；P1 三批都完成；P2 的三个只读 API 都完成：CPU 和网络（运行时 1.8）、蓝牙电量（运行时 1.9）、音频输出（运行时 1.10）；System Capsule 已用上 CPU 和网络；Mac 宿主切换音频输出的页面和对应小组件还没做。
 
 目标：Gallery 里有一批好看、拿来就能放到桌面的小组件。用户在表单里打几个勾就能用，不碰代码；想改代码的人点一下 Fork，得到一份自己的副本。
 
@@ -132,7 +132,8 @@
 
   - 两个方法是同步的，和 `$system` 其他方法一样，不是 Promise。
   - `$system` 整体到处都有，所以没有 `isAvailable()`；改为 `$system.supports("cpuUsage")` 和 `$system.supports("networkThroughput")`，别的名字一律 `false`。Web 预览按两个方法的模拟数据回答它，模拟成错误就是 `false`。
-  - Windows 和 Linux 只在真机上能验证数值；这次只跑了自动测试（见各平台的 testing.md）。System 小组件补全四项液面留到下一个 PR。
+  - Windows 和 Linux 只在真机上能验证数值；这次只跑了自动测试（见各平台的 testing.md）。
+  - System Capsule 1.1.0 用上了这两个方法，和上面"四项液面"的写法不同：一个小组件只有一个胶囊，所以液面在设置里选存储或 CPU（默认存储；系统量不了 CPU 时自动用存储），中号下面多出 CPU 和网络两项，超过四项时排成每行三项。内存仍然只有总量，没有液面。iPhone、iPad、Android 上 `$system.supports()` 为 `false`，显示和 1.0.0 一样。最低运行时升到 1.8。原生对照的 prelude 补了 `supports`（回答 `false`，和 iPhone 一致），对照文件的运行时版本随之更新为 1.10；Gallery 安装测试（Linux、Android）的运行时从 1.7 改成 1.10。
 - [x] **蓝牙设备电量**：AirPods 左右耳和充电盒、鼠标、键盘、触控板。Mac 用 IOKit，Android 用蓝牙电量；需要一个新的包权限声明，只返回名称、类型、电量，不返回地址。
 
   结果：运行时 1.9，新的包权限 `bluetooth`（要求 `minimumRuntimeVersion` 1.9，否则校验报 `bluetooth_runtime`），新的命名空间 `$bluetooth`：`isAvailable()`、`authorizationStatus()`（`authorized`、`unavailable`，没声明权限是 `undeclared`）、`devices()` 返回 `{ status, items }`。每项只有 `name`（最多 64 个字符）、`kind`（`headphones`、`mouse`、`keyboard`、`trackpad`、`other`）、`battery`（`{ level }`，或耳机的 `{ left, right, case }`，都是 0…1）和 `charging`（`true`、`false`、不知道时 `null`），最多 16 项，按名称排序；地址、序列号和其他标识一律不返回。没声明权限拒绝 `[permission_denied]`，平台读不到拒绝 `[unsupported_platform]`。见 [Bluetooth battery levels](bluetooth-api.md)。和上面的写法不同的地方：

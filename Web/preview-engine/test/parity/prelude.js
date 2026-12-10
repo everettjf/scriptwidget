@@ -54,6 +54,8 @@
     processName: function () { return "ScriptWidgetWidget"; },
     osVersionString: function () { return "Version 26.0"; },
     processorCount: function () { return 6; },
-    activeProcessorCount: function () { return 6; }
+    activeProcessorCount: function () { return 6; },
+    // Like an iPhone: the CPU, network and audio measurements are not offered.
+    supports: function () { return false; }
   };
 })();

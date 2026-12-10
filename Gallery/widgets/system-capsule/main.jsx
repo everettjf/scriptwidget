@@ -4,10 +4,16 @@
 //
 // System Capsule
 //
-// How full the storage is, as a liquid level, and on the medium size the memory, the
-// thermal state and the time since the last restart. Open the widget's Settings in
-// ScriptWidget to choose which of these to show and the color. $settings holds them.
-// These are read-only facts about the device and need no permission.
+// How full the storage is, or how busy the CPU is, as a liquid level, and on the medium
+// size the CPU, the network, the memory, the thermal state and the time since the last
+// restart. Open the widget's Settings in ScriptWidget to choose which of these to show and
+// the color. $settings holds them. These are read-only facts about the device and need no
+// permission.
+//
+// The CPU and the network are measured on the Mac, Windows and Linux only.
+// $system.supports() tells the script whether it can ask, so on iPhone, iPad and Android
+// the capsule shows the storage and those two facts are left out. A widget shows the
+// values from when it was last refreshed, not a live reading.
 
 // The colors of the Liquid Capsule style. See docs/widget-themes.md.
 const style = {
@@ -98,14 +104,41 @@ const gigabytes = (bytes) => {
   return `${value >= 100 ? Math.round(value) : value.toFixed(1)} GB`;
 };
 
+// A speed in bytes per second, short, for example "1.3M" or "240K".
+const rate = (bytesPerSecond) => {
+  if (bytesPerSecond >= 1e6) return `${(bytesPerSecond / 1e6).toFixed(1)}M`;
+  if (bytesPerSecond >= 1e3) return `${Math.round(bytesPerSecond / 1e3)}K`;
+  return `${Math.round(bytesPerSecond)}B`;
+};
+
+// What this system can measure.
+const hasCpu = $system.supports("cpuUsage");
+const hasNetwork = $system.supports("networkThroughput");
+
+// The capsule shows the CPU only where it can be measured.
+const gauge = $settings.gauge === "cpu" && hasCpu ? "CPU" : "Storage";
+
 // Read everything in one try block: a system may not offer a value.
-let used = 0;
+let level = 0;
 let facts = [];
 try {
   const total = $device.totalDiskSpace();
   const free = $device.freeDiskSpace();
-  // The used share, from 0 to 1.
-  used = total > 0 ? (total - free) / total : 0;
+  // cpuUsage() is the busy share of the whole machine, from 0 to 1.
+  const cpu = hasCpu ? $system.cpuUsage() : 0;
+  // The level goes from 0 to 1: the CPU, or the used share of the storage.
+  level = gauge === "CPU" ? cpu : total > 0 ? (total - free) / total : 0;
+  if ($settings.showCpu && hasCpu && gauge !== "CPU") {
+    facts.push(["CPU", `${Math.round(cpu * 100)}%`]);
+  }
+  if ($settings.showNetwork && hasNetwork) {
+    // Down is what arrives, up is what leaves, per second.
+    const network = $system.networkThroughput();
+    facts.push([
+      "Network",
+      `↓${rate(network.receivedBytesPerSecond)} ↑${rate(network.sentBytesPerSecond)}`,
+    ]);
+  }
   facts.push(["Free", gigabytes(free)]);
   if ($settings.showMemory) facts.push(["Memory", gigabytes($system.memory().physical)]);
   // thermalState() is "nominal", "fair", "serious" or "critical".
@@ -122,15 +155,21 @@ try {
     ]);
   }
 } catch (error) {
-  facts = [["", "Storage is not available here."]];
+  facts = [["", "Not available here."]];
 }
 
 // Above 90 % the liquid turns red as a warning.
-const liquid = used > 0.9 ? "#FF6B5A" : $settings.color;
+const liquid = level > 0.9 ? "#FF6B5A" : $settings.color;
 
-// One fact: a muted label over a value.
+// More than four facts do not fit in one row, so they go in rows of three.
+const rows = [];
+const perRow = facts.length > 4 ? 3 : 4;
+for (let i = 0; i < facts.length; i += perRow) rows.push(facts.slice(i, i + perRow));
+
+// One fact: a muted label over a value. In rows of three each fact gets a fixed width,
+// so the columns line up.
 const Fact = ({ fact }) => (
-  <vstack spacing="1">
+  <vstack spacing="1" alignment="leading" frame={perRow === 3 ? "100,30,leading" : null}>
     <text font="caption2" color={style.muted}>
       {fact[0]}
     </text>
@@ -143,27 +182,31 @@ const Fact = ({ fact }) => (
 $render(
   <zstack frame="max" background={style.panel}>
     <vstack spacing="8">
-      <Capsule level={used} liquid={liquid} crest={lighter(liquid)}>
+      <Capsule level={level} liquid={liquid} crest={lighter(liquid)}>
         <vstack alignment="leading" spacing="0">
           <hstack alignment="bottom" spacing="1">
             <text font="title" fontWeight="bold" fontDesign="rounded" color={style.lightInk}>
-              {String(Math.round(used * 100))}
+              {String(Math.round(level * 100))}
             </text>
             <text font="caption" color={style.lightInk} padding="bottom,5">
               %
             </text>
           </hstack>
           <text font="caption2" fontWeight="semibold" color={style.lightInk}>
-            Storage
+            {gauge}
           </text>
         </vstack>
       </Capsule>
       {$getenv("widget-size") === "small" ? null : (
-        <hstack spacing="18">
-          {facts.map((fact) => (
-            <Fact fact={fact} />
+        <vstack alignment="leading" spacing="4">
+          {rows.map((row) => (
+            <hstack spacing={perRow === 3 ? 6 : 18}>
+              {row.map((fact) => (
+                <Fact fact={fact} />
+              ))}
+            </hstack>
           ))}
-        </hstack>
+        </vstack>
       )}
     </vstack>
   </zstack>,
