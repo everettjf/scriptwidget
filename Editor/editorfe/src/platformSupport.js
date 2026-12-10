@@ -23,6 +23,7 @@ const appleOnly = { android: false, windows: false, linux: false };
 
 export const platformSupport = [
   { apis: ["$device", "$system", "$storage", "$file", "fetch", "$http", "$xml"], ...everywhere },
+  { apis: ["$settings"], label: "`$settings` (Settings 1.0)", ios: true, macos: true, android: true, windows: "The declared defaults; the management window has no settings form yet", linux: "The declared defaults; the management window has no settings form yet" },
   { apis: ["$dataSource"], label: "`$dataSource` (Data Source Plugins)", ...everywhere },
   { apis: ["$weather"], ...everywhere },
   { apis: ["$calendar"], ios: true, macos: true, android: "Yes, for calendars selected in the app", windows: false, linux: false },

@@ -208,6 +208,11 @@ fun DetailScreen(navigation: NavController, name: String) {
                     Text(stringResource(R.string.ai_improve), Modifier.padding(start = 8.dp), maxLines = 1)
                 }
             }
+            // Settings 1.0: the form drawn from widget.json; `$settings` reads what it saves.
+            SettingsSection(item.installation, item.manifest) {
+                revision += 1
+                WidgetScheduler.refreshPackage(context, item.installation)
+            }
             // A parameter is passed to the script as $getenv("widget-param"); most widgets do not read one.
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { advanced = !advanced }.padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {

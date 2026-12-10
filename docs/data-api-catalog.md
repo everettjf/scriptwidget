@@ -13,6 +13,7 @@ Existing data-method return formats are unchanged. Present manifests now undergo
 | API | iPhone and iPad | Mac | Android | Windows | Linux |
 | --- | --- | --- | --- | --- | --- |
 | `$device`, `$system`, `$storage`, `$file`, `fetch`, `$http`, `$xml` | Yes | Yes | Yes | Yes | Yes |
+| `$settings` (Settings 1.0) | Yes | Yes | Yes | The declared defaults; the management window has no settings form yet | The declared defaults; the management window has no settings form yet |
 | `$dataSource` (Data Source Plugins) | Yes | Yes | Yes | Yes | Yes |
 | `$weather` | Yes | Yes | Yes | Yes | Yes |
 | `$calendar` | Yes | Yes | Yes, for calendars selected in the app | No | No |

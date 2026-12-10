@@ -1,8 +1,10 @@
-# ScriptWidget runtime API 1.4
+# ScriptWidget runtime API 1.7
 
 The public JavaScript/JSX host contract is versioned independently from the app. Scripts can read `$runtime.apiVersion` and must feature-detect optional device capabilities.
 
 ## Global API
+
+Version 1.7 adds read-only `$settings` and the `settings` manifest field: a widget declares settings, the app draws a form, and the script reads the chosen values. See [Widget settings](settings-api.md).
 
 Version 1.4 adds `$reminders`, `$photos`, expanded Health summaries, `$services` and read-only playback snapshots (iPhone, iPad and Android) through [`$music`](music-api.md). [Connected Services](services-api.md) starts with authenticated GitHub profiles through native account approval; Web samples do not grant real access. The additive `backgroundMaterial` JSX property supplies bounded public SwiftUI frosted material with accessibility fallbacks; see [Visual effects](visual-effects.md).
 
@@ -22,6 +24,7 @@ A widget package installs on every system, but not every API has something behin
 | API | iPhone and iPad | Mac | Android | Windows | Linux |
 | --- | --- | --- | --- | --- | --- |
 | `$device`, `$system`, `$storage`, `$file`, `fetch`, `$http`, `$xml` | Yes | Yes | Yes | Yes | Yes |
+| `$settings` (Settings 1.0) | Yes | Yes | Yes | The declared defaults; the management window has no settings form yet | The declared defaults; the management window has no settings form yet |
 | `$dataSource` (Data Source Plugins) | Yes | Yes | Yes | Yes | Yes |
 | `$weather` | Yes | Yes | Yes | Yes | Yes |
 | `$calendar` | Yes | Yes | Yes, for calendars selected in the app | No | No |

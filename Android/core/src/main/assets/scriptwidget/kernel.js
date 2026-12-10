@@ -404,6 +404,54 @@ globalThis.__swKernel = function scriptWidgetKernel(global, host, configJSON) {
   }
 
   const storage = new Map(Object.entries(config.storage ?? fixtures.storage ?? {}));
+  // Settings 1.0: the values the app saved under settings.v1, checked against
+  // the declarations in widget.json; anything missing or invalid falls back to
+  // the default. Mirrors resolveSettings in package/settings.js.
+  const settingsValues = (() => {
+    const declarations = ArrayIsArray(config.manifest?.settings) ? config.manifest.settings : [];
+    let saved = storage.get("settings.v1");
+    if (typeof saved === "string") { try { saved = JSON.parse(saved); } catch { saved = null; } }
+    const isPlain = (value) => value !== null && typeof value === "object" && !ArrayIsArray(value);
+    const values = isPlain(saved) && saved.formatVersion === 1 && isPlain(saved.values) ? saved.values : {};
+    const count = (text) => Array.from(text).length;
+    const finite = (value) => typeof value === "number" && Number.isFinite(value);
+    const validDate = (value) => {
+      if (typeof value !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false;
+      const [year, month, day] = value.split("-").map(Number);
+      const date = new DateCtor(DateCtor.UTC(year, month - 1, day));
+      return year >= 1900 && year <= 2200 && date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+    };
+    const valid = (setting, value) => {
+      switch (setting.type) {
+        case "toggle": return typeof value === "boolean";
+        case "choice": return typeof value === "string" && (setting.options ?? []).some((option) => option.value === value);
+        case "text": return typeof value === "string" && count(value) <= (setting.maxLength ?? 100) && !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(value);
+        case "number": return finite(value) && value >= setting.min && value <= setting.max;
+        case "date": return validDate(value);
+        case "color": return typeof value === "string" && /^#[0-9A-F]{6}$/.test(value);
+        case "place": return isPlain(value) && ObjectKeys(value).every((key) => key === "name" || key === "latitude" || key === "longitude")
+          && typeof value.name === "string" && value.name.trim() !== "" && count(value.name) <= 80
+          && finite(value.latitude) && value.latitude >= -90 && value.latitude <= 90 && finite(value.longitude) && value.longitude >= -180 && value.longitude <= 180;
+        case "calendar": return typeof value === "string" && value !== "" && count(value) <= 256;
+        default: return false;
+      }
+    };
+    const fallback = (setting) => {
+      if (setting.default !== undefined && setting.default !== null) return setting.default;
+      if (setting.type === "toggle") return false;
+      if (setting.type === "choice") return setting.options?.[0]?.value ?? "";
+      if (setting.type === "text") return "";
+      if (setting.type === "number") return setting.min;
+      return null;
+    };
+    const result = {};
+    for (const setting of declarations) {
+      const value = Object.prototype.hasOwnProperty.call(values, setting.key) ? values[setting.key] : undefined;
+      const chosen = value !== undefined && valid(setting, value) ? value : fallback(setting);
+      result[setting.key] = isPlain(chosen) ? Object.freeze({ name: chosen.name, latitude: chosen.latitude, longitude: chosen.longitude }) : chosen;
+    }
+    return Object.freeze(result);
+  })();
   // iCloud is always an isolated preview model. No network, account or native
   // connection is acquired by a fixture or a package-supplied store ID.
   const cloudFixture = fixtures.icloud ?? {};
@@ -532,6 +580,7 @@ globalThis.__swKernel = function scriptWidgetKernel(global, host, configJSON) {
       events: unavailablePromise("calendar.events"),
     },
     $services: {},
+    $settings: settingsValues,
     $music: {
       isAvailable: () => false, authorizationStatus: () => "unavailable",
       current: unavailablePromise("music.current"),

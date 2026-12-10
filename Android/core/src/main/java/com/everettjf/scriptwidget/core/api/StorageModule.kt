@@ -80,6 +80,34 @@ class StorageModule(private val directory: File) : NativeModule {
         }
     }
 
+    /** Reads a JSON value written by `$storage.setJSON` or a native feature; null when missing. */
+    fun getJSON(packageID: String, key: String): String? = synchronized(lockFor(fileFor(packageID).path)) {
+        read(fileFor(packageID)).optJSONObject(key)?.takeIf { it.optString("t") == "j" }?.optString("v")
+    }
+
+    /** Writes a JSON object value on behalf of a native feature such as the settings form. */
+    fun setJSON(packageID: String, key: String, value: JSONObject): Boolean {
+        val text = value.toString()
+        if (!validKey(key) || !validValue("j", text)) return false
+        val file = fileFor(packageID)
+        synchronized(lockFor(file.path)) {
+            val store = read(file)
+            if (!store.has(key) && store.length() >= MAXIMUM_KEYS) return false
+            store.put(key, JSONObject().put("t", "j").put("v", text))
+            return write(file, store)
+        }
+    }
+
+    /** Removes one key on behalf of a native feature. */
+    fun remove(packageID: String, key: String): Boolean {
+        val file = fileFor(packageID)
+        synchronized(lockFor(file.path)) {
+            val store = read(file)
+            store.remove(key)
+            return write(file, store)
+        }
+    }
+
     /** All stored entries of a package, for the records screen and tests. */
     fun snapshot(packageID: String): JSONObject = synchronized(lockFor(fileFor(packageID).path)) { read(fileFor(packageID)) }
 

@@ -2259,6 +2259,76 @@ final class RuntimeExecutionTests: XCTestCase {
     }
 
 
+    func testSettingsResolveSavedValuesOverDefaultsAndStayReadOnly() throws {
+        let package = makeTempPackage()
+        defer {
+            _ = storageRuntime(package: package, environments: [:]).executeJSXSyncForWidget("$storage.clear(); $render(<text>clear</text>);")
+            try? FileManager.default.removeItem(at: package.path)
+        }
+        let manifest: [String: Any] = [
+            "formatVersion": 2, "id": "example.settings", "name": package.name, "version": "1.0.0", "runtimeVersion": "1.0",
+            "minimumRuntimeVersion": "1.7", "entry": "main.jsx", "supportedFamilies": ["systemSmall"], "permissions": [], "networkDomains": [],
+            "settings": [
+                ["key": "unit", "type": "choice", "title": "Unit", "options": [["value": "c", "title": "C"], ["value": "f", "title": "F"]], "default": "c"],
+                ["key": "showSky", "type": "toggle", "title": "Sky", "default": true],
+                ["key": "goal", "type": "number", "title": "Goal", "min": 1, "max": 20, "default": 8],
+                ["key": "city", "type": "place", "title": "City"],
+            ],
+        ]
+        try JSONSerialization.data(withJSONObject: manifest).write(to: package.path.appendingPathComponent("widget.json"))
+        try "$render(<text>x</text>);".write(to: package.path.appendingPathComponent("main.jsx"), atomically: true, encoding: .utf8)
+        let source = """
+            try { $settings.unit = 'x'; } catch (error) {}
+            $render(<text>{[$settings.unit, $settings.showSky, $settings.goal, $settings.city ? $settings.city.name : 'none', Object.isFrozen($settings)].join('|')}</text>);
+            """
+        let defaults = storageRuntime(package: package, environments: [:]).executeJSXSyncForWidget(source)
+        XCTAssertNil(defaults.1)
+        XCTAssertEqual(collectText(try XCTUnwrap(defaults.0)), "c|true|8|none|true")
+        let save = storageRuntime(package: package, environments: [:]).executeJSXSyncForWidget("""
+            $storage.setJSON('settings.v1', {formatVersion: 1, values: {unit: 'f', showSky: false, goal: 99, city: {name: 'Madrid', latitude: 40.4, longitude: -3.7}}});
+            $render(<text>saved</text>);
+            """)
+        XCTAssertNil(save.1)
+        let saved = storageRuntime(package: package, environments: [:]).executeJSXSyncForWidget(source)
+        XCTAssertNil(saved.1)
+        XCTAssertEqual(collectText(try XCTUnwrap(saved.0)), "f|false|8|Madrid|true")
+    }
+
+    func testSettingsDeclarationsFailClosed() throws {
+        let package = makeTempPackage()
+        defer { try? FileManager.default.removeItem(at: package.path) }
+        func write(_ settings: Any, minimum: String = "1.7", permissions: [String] = []) throws {
+            let manifest: [String: Any] = [
+                "formatVersion": 2, "id": "example.settings", "name": package.name, "version": "1.0.0", "runtimeVersion": "1.0",
+                "minimumRuntimeVersion": minimum, "entry": "main.jsx", "supportedFamilies": ["systemSmall"], "permissions": permissions,
+                "networkDomains": [], "settings": settings,
+            ]
+            try JSONSerialization.data(withJSONObject: manifest).write(to: package.path.appendingPathComponent("widget.json"))
+        }
+        func codes(_ settings: Any, minimum: String = "1.7", permissions: [String] = []) throws -> [String] {
+            try write(settings, minimum: minimum, permissions: permissions)
+            let manifest = try XCTUnwrap(package.readManifest())
+            return WidgetPackageManifestValidator.validate(manifest, package: package, checkEntryExists: false).errors.map(\.code)
+        }
+        try write([["key": "a", "type": "toggle", "title": "A", "secret": true]])
+        XCTAssertNil(package.readManifest())
+        try write([["key": "a", "type": "choice", "title": "A", "options": ["x"]]])
+        XCTAssertNil(package.readManifest())
+        XCTAssertEqual(try codes([["key": "a", "type": "toggle", "title": "A", "default": true]]), [])
+        XCTAssertTrue(try codes([["key": "a", "type": "toggle", "title": "A"]], minimum: "1.6").contains("settings_runtime"))
+        XCTAssertTrue(try codes([["key": "Bad", "type": "toggle", "title": "A"]]).contains("invalid_setting_key"))
+        XCTAssertTrue(try codes([["key": "a", "type": "slider", "title": "A"]]).contains("invalid_setting_type"))
+        XCTAssertTrue(try codes([["key": "a", "type": "toggle", "title": "A", "default": "yes"]]).contains("invalid_setting_default"))
+        XCTAssertTrue(try codes([["key": "a", "type": "choice", "title": "A", "options": [["value": "x", "title": "X"]], "default": "y"]]).contains("invalid_setting_default"))
+        XCTAssertTrue(try codes([["key": "a", "type": "number", "title": "A", "min": 5, "max": 5]]).contains("invalid_setting_range"))
+        XCTAssertTrue(try codes([["key": "a", "type": "date", "title": "A", "default": "2027-02-30"]]).contains("invalid_setting_default"))
+        XCTAssertTrue(try codes([["key": "a", "type": "color", "title": "A", "default": "#abcdef"]]).contains("invalid_setting_default"))
+        XCTAssertTrue(try codes([["key": "a", "type": "calendar", "title": "A"]]).contains("setting_calendar_permission"))
+        XCTAssertEqual(try codes([["key": "a", "type": "calendar", "title": "A"]], permissions: ["calendar"]), [])
+        XCTAssertTrue(try codes([["key": "a", "type": "toggle", "title": "A", "options": []]]).contains("invalid_setting_field"))
+        XCTAssertTrue(try codes([Any]()).contains("empty_settings"))
+    }
+
     func testStorageCompareAndSetExecutesThroughNativeBridge() throws {
         let package = makeTempPackage()
         defer {

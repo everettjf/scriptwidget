@@ -1,6 +1,6 @@
 # ScriptWidget Runtime API
 
-> Generated from Studio's static API metadata (schema v1, runtime 1.6). The native runtime switch is authoritative. Do not edit by hand.
+> Generated from Studio's static API metadata (schema v1, runtime 1.7). The native runtime switch is authoritative. Do not edit by hand.
 
 ## Which systems each component runs on
 
@@ -944,6 +944,7 @@ Interactive widget toggle. A declared actionID requires a package-relative stora
 - `$http.getResponse`: GET response metadata: {status, body, headers}. Headers are limited to content-type, cache-control, expires, last-modified, date and retry-after (lowercase; each at most 2048 UTF-8 bytes). Network permissions, public-host policy, redirects, body limits and timeline restrictions still apply. HTTP error statuses resolve; transport errors reject.
 - `importJS`: Import a package-relative JavaScript file.
 - `$dataSource.request`: Call a declared Data Source Plugin operation. Requires Package 2.0 plugins, network permission, and networkDomains declarations.
+- `$settings`: Read-only object with the values the user chose in the widget's settings form, one property per key declared in widget.json settings. A value that is missing or no longer fits its declaration reads as the declared default. Declaring settings requires minimumRuntimeVersion 1.7.
 - `$xml.parse`: Parse up to 256 KiB of XML into {name, attributes, text, children}. DTDs and external entities are rejected; depth and node limits apply.
 
 ## Environment values

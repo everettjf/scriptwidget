@@ -3,11 +3,12 @@
 import { validTimelineSchedule } from "../timeline.js";
 import { runtimeContract } from "../contract.js";
 import { normalizePackagePath } from "../packageFiles.js";
+import { decodeSettings, validateSettings } from "./settings.js";
 
 export const runtimeAPIVersion = "1.0";
 export const families = ["systemSmall", "systemMedium", "systemLarge", "systemExtraLarge", "systemExtraLargePortrait", "accessoryCircular", "accessoryRectangular", "accessoryInline"];
 export const permissions = ["network", "location", "health", "calendar", "reminders", "remindersWrite", "photos", "services", "music", "storage", "icloud", "notifications", "calendarWrite", "maps", "weather", "alarms", "documents", "contacts", "home", "files"];
-const manifestKeys = new Set(["formatVersion", "id", "name", "version", "runtimeVersion", "minimumRuntimeVersion", "timeline", "entry", "supportedFamilies", "permissions", "networkDomains", "plugins", "actions", "controls", "pushUpdates", "description", "category", "tags", "icon", "preview", "author", "license"]);
+const manifestKeys = new Set(["formatVersion", "id", "name", "version", "runtimeVersion", "minimumRuntimeVersion", "timeline", "entry", "supportedFamilies", "permissions", "networkDomains", "plugins", "actions", "controls", "pushUpdates", "settings", "description", "category", "tags", "icon", "preview", "author", "license"]);
 const actionKeys = new Set(["id", "title", "description", "systemImage", "function"]);
 const controlKeys = new Set(["id", "type", "title", "subtitle", "systemImage", "action", "actionID", "stateKey"]);
 
@@ -53,6 +54,7 @@ export function decodeManifest(text) {
     if (!valid) return { error: "controls are malformed." };
   }
   if ("pushUpdates" in object && object.pushUpdates !== null && !(isObject(object.pushUpdates) && typeof object.pushUpdates.registrationURL === "string" && typeof object.pushUpdates.channel === "string")) return { error: "pushUpdates is malformed." };
+  if ("settings" in object && object.settings !== null) { const problem = decodeSettings(object.settings); if (problem) return { error: problem }; }
   if ("author" in object && object.author !== null && !(isObject(object.author) && typeof object.author.name === "string" && (object.author.url === undefined || object.author.url === null || typeof object.author.url === "string"))) return { error: "author is malformed." };
   return { manifest: object };
 }
@@ -183,6 +185,7 @@ export function validateManifest(manifest, paths, { checkEntryExists = true } = 
       } else if (typeof control.stateKey === "string") error("button_control_state", "Button controls must not declare stateKey.");
     }
   }
+  validateSettings(manifest, error, supportsMinimumRuntime);
   if (manifest.pushUpdates) {
     if (!network) error("push_network", "pushUpdates requires the network permission.");
     let ok = false;
