@@ -86,6 +86,32 @@ struct ScriptWidgetSettingsStore {
     }
 }
 
+struct ScriptWidgetForkError: LocalizedError {
+    let errorDescription: String?
+}
+
+/// Duplicate on iPhone, iPad and Mac: a new package named "<name> Copy" with a
+/// fresh identity, so it no longer follows Gallery updates, and empty storage
+/// of its own. Only the Settings 1.0 values are carried over.
+enum ScriptWidgetFork {
+    @MainActor
+    static func duplicate(_ package: ScriptWidgetPackage, values: [String: Any]? = nil) -> Result<ScriptModel, ScriptWidgetForkError> {
+        let result = sharedScriptManager.duplicateScript(sourcePackageName: package.name)
+        guard result.0 else { return .failure(ScriptWidgetForkError(errorDescription: result.1)) }
+        let copy = sharedScriptManager.getScriptPackage(packageName: result.1)
+        if ScriptWidgetSettingsView.isAvailable(for: package) {
+            let carried = values ?? (try? ScriptWidgetSettingsStore.live(package: package).read())
+            if let carried, let store = try? ScriptWidgetSettingsStore.live(package: copy) {
+                try? store.save(carried)
+            }
+        }
+        NotificationCenter.default.post(name: ScriptWidgetFork.createdNotification, object: copy.name)
+        return .success(ScriptModel(package: copy))
+    }
+
+    static let createdNotification = Notification.Name("ScriptWidgetFork.created")
+}
+
 @MainActor
 final class ScriptWidgetSettingsModel: ObservableObject {
     let package: ScriptWidgetPackage
@@ -135,19 +161,27 @@ final class ScriptWidgetSettingsModel: ObservableObject {
         }
     }
 
+    /// Makes the copy behind "Edit Code", carrying the values now in the form.
+    func fork() -> ScriptModel? {
+        switch ScriptWidgetFork.duplicate(package, values: values) {
+        case .success(let model): return model
+        case .failure(let error): message = error.localizedDescription; return nil
+        }
+    }
+
     func binding<T>(_ key: String, fallback: T) -> Binding<T> {
         Binding(get: { self.values[key] as? T ?? fallback }, set: { self.values[key] = $0 })
     }
 }
 
-/// The form for a package that declares Settings 1.0. `onEditCode` is shown at
-/// the bottom when the host can open the code of a copy.
+/// The form for a package that declares Settings 1.0. "Edit Code" makes a copy
+/// with the values in the form and hands it to `onEditCode` to open.
 struct ScriptWidgetSettingsView: View {
     @StateObject private var model: ScriptWidgetSettingsModel
     @Environment(\.dismiss) private var dismiss
-    private let onEditCode: (() -> Void)?
+    private let onEditCode: ((ScriptModel) -> Void)?
 
-    init(package: ScriptWidgetPackage, onEditCode: (() -> Void)? = nil) {
+    init(package: ScriptWidgetPackage, onEditCode: ((ScriptModel) -> Void)? = nil) {
         _model = StateObject(wrappedValue: ScriptWidgetSettingsModel(package: package))
         self.onEditCode = onEditCode
     }
@@ -171,10 +205,12 @@ struct ScriptWidgetSettingsView: View {
                     Button("Reset to Defaults", role: .destructive) { model.resetToDefaults() }
                         .disabled(model.declarations.isEmpty)
                     if let onEditCode {
-                        Button("Edit Code") { onEditCode() }
+                        Button("Edit Code") {
+                            if let copy = model.fork() { dismiss(); onEditCode(copy) }
+                        }
                     }
                 } footer: {
-                    Text("These settings change only this widget. Edit Code makes a copy you can change freely.")
+                    Text(onEditCode == nil ? "These settings change only this widget." : "These settings change only this widget. Edit Code makes a copy with these settings whose code you can change freely.")
                 }
             }
             .formStyle(.grouped)
@@ -206,10 +242,14 @@ private struct ScriptWidgetSettingRow: View {
                 ForEach(setting.options ?? [], id: \.value) { option in Text(option.title).tag(option.value) }
             }
         case "text":
-            TextField(setting.title, text: Binding(
-                get: { model.values[setting.key] as? String ?? "" },
-                set: { model.values[setting.key] = String($0.prefix(Int(setting.maxLength ?? Double(WidgetPackageSettings.defaultTextLength)))) }
-            ), prompt: setting.placeholder.map { Text($0) })
+            LabeledContent(setting.title) {
+                TextField(setting.title, text: Binding(
+                    get: { model.values[setting.key] as? String ?? "" },
+                    set: { model.values[setting.key] = String($0.prefix(Int(setting.maxLength ?? Double(WidgetPackageSettings.defaultTextLength)))) }
+                ), prompt: setting.placeholder.map { Text($0) })
+                .multilineTextAlignment(.trailing)
+                .labelsHidden()
+            }
         case "number":
             ScriptWidgetNumberSettingRow(setting: setting, model: model)
         case "date":

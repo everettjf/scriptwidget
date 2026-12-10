@@ -178,7 +178,7 @@ class PackageStore(libraryRoot: File, stagingRoot: File, private val limits: Arc
     }
 
     /**
-     * Copies a package to a new `"<name> Remix"` package (made unique like [uniqueName]) and
+     * Copies a package to a new `"<name> Copy"` package (made unique like [uniqueName]) and
      * returns it. The source tree must be free of links and special files. `__Build` and
      * dot-files are not copied. A Package 2.0 copy gets a fresh `id` and its new name; a legacy
      * package stays legacy (`ScriptManager.duplicateScript`).
@@ -194,7 +194,7 @@ class PackageStore(libraryRoot: File, stagingRoot: File, private val limits: Arc
                 PackageFileWriter.write(prepared, path, bytes)
             }
             synchronized(lock) {
-                val copy = uniqueName(PackageNames.withSuffix(name, " Remix"))
+                val copy = uniqueName(PackageNames.withSuffix(name, " Copy"))
                 if (manifest != null) {
                     manifest.put("id", PackageManifests.freshId()).put("name", copy)
                     PackageFileWriter.write(prepared, PackageManifests.FILE_NAME, PackageManifests.encode(manifest))

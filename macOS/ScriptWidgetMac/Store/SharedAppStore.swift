@@ -26,7 +26,7 @@ class SharedAppStore: ObservableObject {
     }
     
     private func addObserver() {
-        observers = [Self.scriptCreateNotification, GalleryInstaller.changedNotification, ScriptWidgetLibraryLaunchModel.projectsChanged].map { name in
+        observers = [Self.scriptCreateNotification, GalleryInstaller.changedNotification, ScriptWidgetLibraryLaunchModel.projectsChanged, ScriptWidgetFork.createdNotification].map { name in
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 self?.reloadUserScripts()
             }

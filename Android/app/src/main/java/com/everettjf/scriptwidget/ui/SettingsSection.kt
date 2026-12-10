@@ -95,22 +95,26 @@ internal fun settingValue(field: WidgetSettingField, saved: JSONObject?): Any? {
  * in the package's own storage under `settings.v1`, where `$settings` reads them.
  */
 @Composable
-fun SettingsSection(installation: String, manifest: JSONObject?, onSaved: () -> Unit) {
+/** [onEditCode] receives the record of the values now in the form, for the copy. */
+fun SettingsSection(installation: String, manifest: JSONObject?, onSaved: () -> Unit, onEditCode: (JSONObject) -> Unit) {
     val fields = remember(manifest) { WidgetSettingField.parse(manifest) }
     if (fields.isEmpty()) return
     val storage = com.everettjf.scriptwidget.AppServices.runtime.storage
     val values = remember(installation, manifest) {
-        val saved = storage.getJSON(installation, KEY)?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val saved = storage.getJSON(installation, SETTINGS_KEY)?.let { runCatching { JSONObject(it) }.getOrNull() }
             ?.takeIf { it.optInt("formatVersion") == 1 }?.optJSONObject("values")
         mutableStateMapOf<String, Any?>().apply { fields.forEach { put(it.key, settingValue(it, saved)) } }
     }
     var message by remember { mutableStateOf<String?>(null) }
+    val record = {
+        val saved = JSONObject()
+        for (field in fields) saved.put(field.key, values[field.key] ?: JSONObject.NULL)
+        JSONObject().put("formatVersion", 1).put("values", saved)
+    }
     val save = {
-        val record = JSONObject()
-        for (field in fields) record.put(field.key, values[field.key] ?: JSONObject.NULL)
-        val text = JSONObject().put("formatVersion", 1).put("values", record)
+        val text = record()
         message = if (text.toString().toByteArray().size > MAXIMUM_BYTES) "These settings are too large to save."
-        else if (!storage.setJSON(installation, KEY, text)) "Settings could not be saved."
+        else if (!storage.setJSON(installation, SETTINGS_KEY, text)) "Settings could not be saved."
         else { onSaved(); null }
     }
 
@@ -119,13 +123,16 @@ fun SettingsSection(installation: String, manifest: JSONObject?, onSaved: () -> 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Settings", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 TextButton(onClick = {
-                    storage.remove(installation, KEY)
+                    storage.remove(installation, SETTINGS_KEY)
                     fields.forEach { values[it.key] = it.fallback() }
                     onSaved()
                 }) { Text("Reset") }
             }
             for (field in fields) SettingRow(field, values[field.key]) { values[field.key] = it; save() }
             message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            OutlinedButton(onClick = { onEditCode(record()) }, modifier = Modifier.fillMaxWidth()) { Text("Edit code") }
+            Text("Settings change only this widget. Edit code makes a copy with these settings whose code you can change freely.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -223,6 +230,21 @@ private fun PlaceRow(field: WidgetSettingField, place: JSONObject?, onChange: (A
 
 private fun format(value: Double): String = if (value == value.roundToInt().toDouble()) value.roundToInt().toString() else "%.2f".format(value)
 
-private const val KEY = "settings.v1"
+internal const val SETTINGS_KEY = "settings.v1"
 private const val MAXIMUM_BYTES = 8192
 private val SWATCHES = listOf("#F5B92E", "#FF6B5A", "#34C759", "#0A84FF", "#AF52DE", "#8E8E93", "#1D4450")
+
+/**
+ * Duplicate: a new package named "<name> Copy" with a fresh identity and empty
+ * storage of its own, the same as on iPhone, iPad and Mac. Only the Settings 1.0
+ * values are carried over: [record] when given, else what the original saved.
+ */
+fun forkPackage(item: com.everettjf.scriptwidget.InstalledPackage, record: JSONObject? = null): com.everettjf.scriptwidget.InstalledPackage {
+    val storage = com.everettjf.scriptwidget.AppServices.runtime.storage
+    val copy = com.everettjf.scriptwidget.AppServices.library.duplicate(item.name)
+    if (WidgetSettingField.parse(item.manifest).isNotEmpty()) {
+        val carried = record ?: storage.getJSON(item.installation, SETTINGS_KEY)?.let { runCatching { JSONObject(it) }.getOrNull() }
+        if (carried != null) storage.setJSON(copy.installation, SETTINGS_KEY, carried)
+    }
+    return copy
+}

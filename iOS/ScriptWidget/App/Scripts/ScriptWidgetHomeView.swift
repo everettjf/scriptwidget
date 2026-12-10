@@ -44,6 +44,7 @@ class ScriptWidgetHomeViewDataObject : ObservableObject {
             Self.scriptDeleteNotification,
             GalleryInstaller.changedNotification,
             ScriptWidgetLibraryLaunchModel.projectsChanged,
+            ScriptWidgetFork.createdNotification,
         ]
         observers = names.map { name in
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -98,6 +99,9 @@ struct ScriptWidgetHomeView: View {
     @State private var selectedShareItem: ScriptModel?
     @State private var selectedRecordItem: ScriptModel?
     @State private var selectedSettingsItem: ScriptModel?
+    @State private var forkedItem: ScriptModel?
+    @State private var isShowingFork = false
+    @State private var duplicateFailure: String?
     @State private var selectedCloudItem: ScriptModel?
     @State private var selectedSystemItem: ScriptModel?
     @State private var selectedDeleteItem: ScriptModel?
@@ -105,6 +109,10 @@ struct ScriptWidgetHomeView: View {
     @State private var selectedDeleteReceipt: ScriptWidgetStoragePublicationReceipt?
     @State private var isShowingDeleteFailedAlert = false
     
+    private func duplicate(_ item: ScriptModel) {
+        if case .failure(let error) = ScriptWidgetFork.duplicate(item.package) { duplicateFailure = error.localizedDescription }
+    }
+
     var body: some View {
         NavigationSplitView {
             content
@@ -140,7 +148,23 @@ struct ScriptWidgetHomeView: View {
                 }
                 .sheet(item: $selectedSystemItem) { item in ScriptWidgetSystemAccessView(package: item.package) }
             .sheet(item: $selectedCloudItem) { item in ScriptWidgetCloudJSONView(package: item.package) }
-                .sheet(item: $selectedSettingsItem) { item in ScriptWidgetSettingsView(package: item.package) }
+                .sheet(item: $selectedSettingsItem) { item in
+                    ScriptWidgetSettingsView(package: item.package) { copy in
+                        forkedItem = copy
+                        isShowingFork = true
+                    }
+                }
+                .navigationDestination(isPresented: $isShowingFork) {
+                    if let forkedItem {
+                        ScriptCodeEditorView(mode: .editor, scriptModel: forkedItem)
+                            .toolbar(.hidden, for: .tabBar)
+                    }
+                }
+                .alert("Couldn’t Duplicate Widget", isPresented: Binding(get: { duplicateFailure != nil }, set: { if !$0 { duplicateFailure = nil } })) {
+                    Button("OK", role: .cancel) { }
+                } message: {
+                    Text(duplicateFailure ?? "")
+                }
                 .sheet(item: $selectedRecordItem) { item in
                     ScriptWidgetRecordsView(package: item.package)
                 }
@@ -296,6 +320,7 @@ struct ScriptWidgetHomeView: View {
                             if (try? ScriptWidgetRecordKind.load(package: item.package)) != nil {
                                 Button { selectedRecordItem = item } label: { Label("Records & Configuration", systemImage: "list.bullet.rectangle") }
                             }
+                            Button { duplicate(item) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
                         }
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
                             if ScriptWidgetSettingsView.isAvailable(for: item.package) {
@@ -321,12 +346,9 @@ struct ScriptWidgetHomeView: View {
                             .tint(StudioDesign.gold)
 
                             Button {
-                                let result = sharedScriptManager.duplicateScript(sourcePackageName: item.name)
-                                if result.0 {
-                                    NotificationCenter.default.post(name: ScriptWidgetHomeViewDataObject.scriptCreateNotification, object: nil)
-                                }
+                                duplicate(item)
                             } label: {
-                                Label("Remix", systemImage: "square.on.square")
+                                Label("Duplicate", systemImage: "plus.square.on.square")
                             }
                             .tint(StudioDesign.coral)
 

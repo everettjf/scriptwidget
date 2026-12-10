@@ -1,6 +1,6 @@
 # 开箱即用的小组件：计划
 
-更新日期：2026-12-09。状态：P0、S1 完成，其余未开工。
+更新日期：2026-12-09。状态：P0、S1、S2 完成，其余未开工。
 
 目标：Gallery 里有一批好看、拿来就能放到桌面的小组件。用户在表单里打几个勾就能用，不碰代码；想改代码的人点一下 Fork，得到一份自己的副本。
 
@@ -78,10 +78,12 @@
 
 ## S2 Fork
 
-- [ ] 每个设置表单底部放 "Edit Code"：复制一份到"我的小组件"，打开编辑器。
-- [ ] 复制品是新的身份，不再跟 Gallery 更新；当前设置一起带过去；不继承原安装的动作身份和存储（和现有的重装规则一致）。
-- [ ] iPhone 和 iPad 补上复制功能；Mac 的 "Remix (Duplicate)" 和 Android 的 "Duplicate" 改成同一套行为和名字。
-- [ ] 测试：复制后改代码不影响原件，原件更新不影响复制品，设置正确带过去。
+- [x] 每个设置表单底部放 "Edit Code"：复制一份到"我的小组件"，打开编辑器。
+- [x] 复制品是新的身份，不再跟 Gallery 更新；当前设置一起带过去；不继承原安装的动作身份和存储（和现有的重装规则一致）。
+- [x] iPhone 和 iPad 补上复制功能；Mac 的 "Remix (Duplicate)" 和 Android 的 "Duplicate" 改成同一套行为和名字。
+- [x] 测试：复制后改代码不影响原件，原件更新不影响复制品，设置正确带过去。（已有的复制测试改成新名字后通过；设置带过去是在 iPhone 模拟器和 Android 模拟器上手动验证的，没有自动测试。）
+
+结果：三处都叫 **Duplicate**，副本名字是 "<名字> Copy"（原来 Apple 和 Android 叫 "Remix"）。Apple 两个 App 共用 `ScriptWidgetFork`，Android 用 `forkPackage`。Web Studio 没有改。说明写在 [Widget settings](settings-api.md#edit-code-and-duplicate)。
 
 ## P1 用现有 API 做的 10 个小组件
 
