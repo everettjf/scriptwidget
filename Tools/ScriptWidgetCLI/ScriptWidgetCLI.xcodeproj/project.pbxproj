@@ -71,6 +71,7 @@
 		7DAEC073E680BD60C3FBABAB /* api-catalog.json in Resources */ = {isa = PBXBuildFile; fileRef = 5011ED35898ED75BA7F1A1F2 /* api-catalog.json */; };
 		7DD7942C20FD956898C8AAB4 /* ScriptWidgetAttributePaddingModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6971471CF3629A65E94D17C6 /* ScriptWidgetAttributePaddingModifier.swift */; };
 		830C785ABC6D390DA0CC2567 /* support.bundle in Resources */ = {isa = PBXBuildFile; fileRef = DC3E966BD127060336A2C4BC /* support.bundle */; };
+		850F372A6AA83BF5E44BBC1C /* ScriptWidgetSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0366605976613D71F7ED669 /* ScriptWidgetSettingsView.swift */; };
 		852ED4A4C14A45EF43EF9498 /* ScriptWidgetElementTagLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = C685DB661113CD10B7D37B03 /* ScriptWidgetElementTagLink.swift */; };
 		85E640C7E6A10F44B81BAE0C /* ScriptWidgetRuntimeLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD66F0D5D5A8268A8FBD3344 /* ScriptWidgetRuntimeLocation.swift */; };
 		895EF1F75DE5ECE71077E902 /* ScriptManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58A58E5429F7356FA9F5C203 /* ScriptManager.swift */; };
@@ -235,6 +236,7 @@
 		BE1E85BD8C0A4656E846E8E3 /* ScriptWidgetAttributeDebugModeModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetAttributeDebugModeModifier.swift; sourceTree = "<group>"; };
 		BE61B3DD77B7A9F2D4895EF0 /* ScriptWidgetServiceAccountsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetServiceAccountsView.swift; sourceTree = "<group>"; };
 		BF6FFFCA1CDA229560B32062 /* ScriptWidgetRuntimeStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetRuntimeStorage.swift; sourceTree = "<group>"; };
+		C0366605976613D71F7ED669 /* ScriptWidgetSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetSettingsView.swift; sourceTree = "<group>"; };
 		C309A630A6E55DF7DAA49F19 /* ScriptWidgetElementGradient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetElementGradient.swift; sourceTree = "<group>"; };
 		C4F6A7699FE3900398715F8E /* validation-host.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "validation-host.js"; sourceTree = "<group>"; };
 		C685DB661113CD10B7D37B03 /* ScriptWidgetElementTagLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetElementTagLink.swift; sourceTree = "<group>"; };
@@ -342,6 +344,7 @@
 				0B579A896F623D25DDC8395C /* ScriptWidgetPackage.swift */,
 				E12B8321A654B24CD074AFFF /* ScriptWidgetRecordStore.swift */,
 				56B05AB13CF7EEB977AF0102 /* ScriptWidgetRecordsView.swift */,
+				C0366605976613D71F7ED669 /* ScriptWidgetSettingsView.swift */,
 				66C6D05A624D8D0DB750AF9E /* ScriptWidgetStorageProfiles.swift */,
 				88FBB82C566EF24581DBB278 /* ScriptWidgetStorageUpgrade.swift */,
 				4898BF5AB25F5560504579BE /* ScriptWidgetStorageUpgradeView.swift */,
@@ -848,6 +851,7 @@
 				E69205C058C3E44248EB338A /* ScriptWidgetServiceConnections.swift in Sources */,
 				928A7BA3CCA42C260BFDE9EB /* ScriptWidgetServiceCredentialVault.swift in Sources */,
 				455354652ECEBF18396046A3 /* ScriptWidgetServiceTransport.swift in Sources */,
+				850F372A6AA83BF5E44BBC1C /* ScriptWidgetSettingsView.swift in Sources */,
 				432E4EA7C04C0F396C98C486 /* ScriptWidgetStorageFiles.swift in Sources */,
 				46ABFB35E5A1C77155FD4283 /* ScriptWidgetStorageLock.swift in Sources */,
 				0A4BBC5496BB30A39F33E727 /* ScriptWidgetStorageNamespaces.swift in Sources */,

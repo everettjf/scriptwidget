@@ -791,3 +791,5 @@ swift Tools/ScriptWidgetPreview/Scripts/contact-sheets.swift Resource/WidgetDemo
 - 没做：这一版的 `PKGBUILD` 没有用 pacman 构建安装；x86_64 压缩包没有在真的 x86_64 电脑上跑过。
 
 2026-12-09，Liquid Capsule 模板：在 Apple silicon Mac 上用 `cargo test -p sw-render --test corpus` 画出，和其他平台的图一致（见 [Widget themes](../widget-themes.md#liquid-capsule-style)）。没有在 Omarchy 桌面上看过。
+
+2026-12-09，Settings 1.0：在 Apple silicon Mac 上重建共用 JS 后跑 `cargo test --locked --workspace`，全部通过。Linux 没有设置表单，小组件用声明的默认值；没有在 Omarchy 桌面上看过。

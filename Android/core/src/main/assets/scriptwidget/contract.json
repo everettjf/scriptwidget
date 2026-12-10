@@ -1,8 +1,8 @@
 {
   "contract": {
-    "nativeAPIVersion": "1.6",
+    "nativeAPIVersion": "1.7",
     "nativeCompilerFingerprint": "scriptwidget-babel-v5",
-    "apiVersion": "1.6",
+    "apiVersion": "1.7",
     "compilerFingerprint": "scriptwidget-android-babel-v1",
     "maximumSourceBytes": 524288,
     "maximumTranspiledBytes": 2097152,
@@ -40,6 +40,7 @@
       "$render",
       "$runtime",
       "$services",
+      "$settings",
       "$storage",
       "$system",
       "$weather",

@@ -11,8 +11,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ActionTestPanel } from "@/components/ActionTestPanel";
 import type { Project } from "@/project.ts";
 import { MockDataPanel } from "@/components/MockDataPanel";
+import { SettingsPanel } from "@/components/SettingsPanel";
 import { cn } from "@/lib/utils";
-import { familyLabels, type PackageReport } from "@/project.ts";
+import { familyLabels, manifestOf, type PackageReport } from "@/project.ts";
 import type { Message, PreviewAppearance, PreviewOutput, PreviewSettings, PreviewSettingsChange, PreviewState } from "@/hooks/usePreview.ts";
 
 export type DetailTab = "problems" | "console" | "package" | "fixtures";
@@ -207,6 +208,7 @@ export function PreviewPane({ project, settings, families, onSettings, appearanc
           <PackageSummary report={report} />
         </TabsContent>
         <TabsContent forceMount value="fixtures" className="flex min-h-40 flex-col gap-2 bg-card px-3 py-2.5 data-[state=inactive]:hidden">
+          {(() => { const declared = manifestOf(project).manifest?.settings; return declared?.length ? <SettingsPanel settings={declared} fixtures={fixtures} onFixtures={onFixtures} /> : null; })()}
           <ActionTestPanel key={project.id} project={project} settings={settings} onFixtures={onFixtures} />
           <MockDataPanel fixtures={fixtures} onChange={onFixtures} />
         </TabsContent>

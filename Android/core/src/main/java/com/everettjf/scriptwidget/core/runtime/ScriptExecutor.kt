@@ -191,6 +191,11 @@ class ScriptExecutor(private val scripts: SharedScripts) {
             .put("packageID", request.packageID)
         request.device?.let { config.put("device", it) }
         request.system?.let { config.put("system", it) }
+        // Settings 1.0: the kernel resolves `$settings` from the saved record.
+        val storage = request.modules.filterIsInstance<com.everettjf.scriptwidget.core.api.StorageModule>().firstOrNull()
+        val settings = if (storage != null && request.packageID.isNotEmpty() && prepared.manifest?.optJSONArray("settings") != null)
+            storage.getJSON(request.packageID, SETTINGS_KEY) else null
+        if (settings != null) config.put("storage", JSONObject().put(SETTINGS_KEY, settings))
         return config
     }
 
@@ -215,6 +220,7 @@ class ScriptExecutor(private val scripts: SharedScripts) {
     }
 
     companion object {
+        const val SETTINGS_KEY = "settings.v1"
         private const val INTERRUPT_GRACE_MILLISECONDS = 400L
     }
 }

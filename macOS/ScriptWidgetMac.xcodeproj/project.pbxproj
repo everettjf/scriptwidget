@@ -300,6 +300,7 @@
 		CB6E39FE3BE94BCCAFF9923E /* ScriptWidgetRecordStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D98FE968018D484D8FBCDC17 /* ScriptWidgetRecordStore.swift */; };
 		F7F9A50928F64529981556FE /* ScriptWidgetCloudJSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A9469B308A04CF7BC84E549 /* ScriptWidgetCloudJSON.swift */; };
 		1A12140C0C8248BDB21EF14F /* ScriptWidgetRecordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10538215ECFD4FADA216F872 /* ScriptWidgetRecordsView.swift */; };
+		BEF7CD48DD2C4039B6409432 /* ScriptWidgetSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53150FFF19AD45A1BB53D5A8 /* ScriptWidgetSettingsView.swift */; };
 		466E709555B74AAD834094B4 /* ScriptWidgetCloudJSONView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF5C35C0CEF344629F7D4B6B /* ScriptWidgetCloudJSONView.swift */; };
 		2BD5540F422248D1872E98DD /* ScriptWidgetSystemAccessView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FB7CA52FDC44FCCB4833C76 /* ScriptWidgetSystemAccessView.swift */; };
 		2F12113B8920446580D6B39E /* ScriptWidgetStorageUpgradeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF563C68CB1F4834876CF479 /* ScriptWidgetStorageUpgradeView.swift */; };
@@ -550,6 +551,7 @@
 		D98FE968018D484D8FBCDC17 /* ScriptWidgetRecordStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetRecordStore.swift; sourceTree = "<group>"; };
 		8A9469B308A04CF7BC84E549 /* ScriptWidgetCloudJSON.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetCloudJSON.swift; sourceTree = "<group>"; };
 		10538215ECFD4FADA216F872 /* ScriptWidgetRecordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetRecordsView.swift; sourceTree = "<group>"; };
+		53150FFF19AD45A1BB53D5A8 /* ScriptWidgetSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetSettingsView.swift; sourceTree = "<group>"; };
 		FF5C35C0CEF344629F7D4B6B /* ScriptWidgetCloudJSONView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetCloudJSONView.swift; sourceTree = "<group>"; };
 		2FB7CA52FDC44FCCB4833C76 /* ScriptWidgetSystemAccessView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetSystemAccessView.swift; sourceTree = "<group>"; };
 		FF563C68CB1F4834876CF479 /* ScriptWidgetStorageUpgradeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetStorageUpgradeView.swift; sourceTree = "<group>"; };
@@ -957,6 +959,7 @@
 				D98FE968018D484D8FBCDC17 /* ScriptWidgetRecordStore.swift */,
 				8A9469B308A04CF7BC84E549 /* ScriptWidgetCloudJSON.swift */,
 				10538215ECFD4FADA216F872 /* ScriptWidgetRecordsView.swift */,
+				53150FFF19AD45A1BB53D5A8 /* ScriptWidgetSettingsView.swift */,
 				FF5C35C0CEF344629F7D4B6B /* ScriptWidgetCloudJSONView.swift */,
 				2FB7CA52FDC44FCCB4833C76 /* ScriptWidgetSystemAccessView.swift */,
 				FF563C68CB1F4834876CF479 /* ScriptWidgetStorageUpgradeView.swift */,
@@ -1570,6 +1573,7 @@
 				CB6E39FE3BE94BCCAFF9923E /* ScriptWidgetRecordStore.swift in Sources */,
 				F7F9A50928F64529981556FE /* ScriptWidgetCloudJSON.swift in Sources */,
 				1A12140C0C8248BDB21EF14F /* ScriptWidgetRecordsView.swift in Sources */,
+				BEF7CD48DD2C4039B6409432 /* ScriptWidgetSettingsView.swift in Sources */,
 				466E709555B74AAD834094B4 /* ScriptWidgetCloudJSONView.swift in Sources */,
 				2BD5540F422248D1872E98DD /* ScriptWidgetSystemAccessView.swift in Sources */,
 				2F12113B8920446580D6B39E /* ScriptWidgetStorageUpgradeView.swift in Sources */,

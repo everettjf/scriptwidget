@@ -1,6 +1,6 @@
 # 开箱即用的小组件：计划
 
-更新日期：2026-12-09。状态：P0 完成，其余未开工。
+更新日期：2026-12-09。状态：P0、S1 完成，其余未开工。
 
 目标：Gallery 里有一批好看、拿来就能放到桌面的小组件。用户在表单里打几个勾就能用，不碰代码；想改代码的人点一下 Fork，得到一份自己的副本。
 
@@ -61,14 +61,20 @@
 
 工作项：
 
-- [ ] 设计稿：字段类型、边界、存储、备份、版本号，写进 [Package format](package-format.md)。
-- [ ] `widget.schema.json`、`WidgetPackageManifest` 和 validator，加确定性测试：合法、缺 `default`、未知类型、超长、重复键名、权限不匹配。
-- [ ] 运行时 `$settings`：Apple（JavaScriptCore）和共用 JS（`Web/preview-engine`，Android、Windows、Linux 共用），加执行测试。
-- [ ] Web Studio：按声明生成表单，预览时可以改设置。
-- [ ] iPhone、iPad、Mac 的通用 SwiftUI 表单。
-- [ ] Android 的通用 Compose 表单。
-- [ ] Windows 和 Linux 的管理窗口晚一点接入；在那之前这两个平台用默认值运行，并在 [Platform support](platform-support.md) 里写明。
-- [ ] 编辑器补全 `scriptWidgetAPI.js`、`platformSupport.js`，跑 `npm run docs` 和 `npm run release`。
+- [x] 设计稿：字段类型、边界、存储、备份、版本号，写进 [Package format](package-format.md)。
+- [x] `widget.schema.json`、`WidgetPackageManifest` 和 validator，加确定性测试：合法、缺 `default`、未知类型、超长、重复键名、权限不匹配。
+- [x] 运行时 `$settings`：Apple（JavaScriptCore）和共用 JS（`Web/preview-engine`，Android、Windows、Linux 共用），加执行测试。
+- [x] Web Studio：按声明生成表单，预览时可以改设置。
+- [x] iPhone、iPad、Mac 的通用 SwiftUI 表单。
+- [x] Android 的通用 Compose 表单。
+- [x] Windows 和 Linux 的管理窗口晚一点接入；在那之前这两个平台用默认值运行，并在 [Platform support](platform-support.md) 里写明。
+- [x] 编辑器补全 `scriptWidgetAPI.js`、`platformSupport.js`，跑 `npm run docs` 和 `npm run release`。
+
+结果：契约见 [Widget settings](settings-api.md)，运行时版本 1.7。和上面的草稿有三处不同：
+
+- `choice` 的选项写成 `{ "value", "title" }`，标题和存的值分开。
+- 值存在包自己的存储里，键是 `settings.v1`（最多 8 KiB），不走 `recordTemplate.config.v1`，所以不需要新的 Record Backup kind；导出包时不带设置值。
+- `preset` 没做。样式预设先用一个 `choice` 设置项表达，确有需要再单独加。
 
 ## S2 Fork
 

@@ -195,6 +195,7 @@ struct WidgetPackageManifest: Codable, Equatable {
     var actions: [WidgetPackageAction]?
     var controls: [WidgetPackageControl]?
     var pushUpdates: WidgetPackagePushUpdates?
+    var settings: [WidgetPackageSetting]? = nil
     var description: String?
     var category: String?
     var tags: [String]?
@@ -418,6 +419,7 @@ enum WidgetPackageManifestValidator {
                 }
             }
         }
+        WidgetPackageSettings.validate(manifest, error: error)
         if let push = manifest.pushUpdates {
             if !manifest.permissions.contains(.network) {
                 error("push_network", "pushUpdates requires the network permission.")
@@ -553,5 +555,283 @@ enum ScriptDifficulty: String, CaseIterable {
         case .medium:   return "Intermediate"
         case .advanced: return "Advanced"
         }
+    }
+}
+
+// MARK: - Settings 1.0
+
+/// A value in widget.json `settings[].default`: true/false, a number or text.
+enum WidgetSettingValue: Codable, Equatable {
+    case bool(Bool)
+    case number(Double)
+    case string(String)
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let value = try? container.decode(Bool.self) { self = .bool(value) }
+        else if let value = try? container.decode(Double.self) { self = .number(value) }
+        else { self = .string(try container.decode(String.self)) }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .bool(let value): try container.encode(value)
+        case .number(let value): try container.encode(value)
+        case .string(let value): try container.encode(value)
+        }
+    }
+
+    var jsonValue: Any {
+        switch self {
+        case .bool(let value): return value
+        case .number(let value): return value
+        case .string(let value): return value
+        }
+    }
+}
+
+struct WidgetPackageSettingOption: Codable, Equatable {
+    var value: String
+    var title: String
+}
+
+/// One declared setting. Mirrors Web/preview-engine/src/package/settings.js.
+struct WidgetPackageSetting: Codable, Equatable {
+    var key: String
+    var type: String
+    var title: String
+    var `default`: WidgetSettingValue?
+    var options: [WidgetPackageSettingOption]?
+    var min: Double?
+    var max: Double?
+    var step: Double?
+    var maxLength: Double?
+    var placeholder: String?
+
+    static let allowedKeys: Set<String> = ["key", "type", "title", "default", "options", "min", "max", "step", "maxLength", "placeholder"]
+}
+
+/// Settings 1.0: the app draws a form from the declarations and saves the values in
+/// the package's own storage under `settings.v1`; scripts read them from `$settings`.
+enum WidgetPackageSettings {
+    static let storageKey = "settings.v1"
+    static let runtimeVersion = "1.7"
+    static let types = ["toggle", "choice", "text", "number", "date", "color", "place", "calendar"]
+    static let maximumSettings = 24
+    static let maximumOptions = 16
+    static let maximumTitle = 40
+    static let maximumOptionValue = 64
+    static let maximumText = 500
+    static let defaultTextLength = 100
+    static let maximumPlaceholder = 80
+    static let maximumPlaceName = 80
+    static let maximumCalendarID = 256
+    static let maximumStoredBytes = 8_192
+
+    private static func matches(_ text: String, _ pattern: String) -> Bool {
+        text.range(of: pattern, options: .regularExpression) != nil
+    }
+
+    static func validDate(_ text: String) -> Bool {
+        guard matches(text, "^[0-9]{4}-[0-9]{2}-[0-9]{2}$") else { return false }
+        let parts = text.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, (1900...2200).contains(parts[0]) else { return false }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        guard let date = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { return false }
+        let check = calendar.dateComponents([.year, .month, .day], from: date)
+        return check.year == parts[0] && check.month == parts[1] && check.day == parts[2]
+    }
+
+    static func validColor(_ text: String) -> Bool { matches(text, "^#[0-9A-F]{6}$") }
+
+    static func validate(_ manifest: WidgetPackageManifest, error: (String, String) -> Void) {
+        guard let settings = manifest.settings else { return }
+        if !WidgetRuntimeRequirement.supports(runtimeVersion, current: manifest.minimumRuntimeVersion ?? "0.0") {
+            error("settings_runtime", "settings require minimumRuntimeVersion 1.7 or later.")
+        }
+        if settings.isEmpty { error("empty_settings", "settings must declare at least one setting, or be left out.") }
+        if settings.count > maximumSettings { error("too_many_settings", "A package may declare at most \(maximumSettings) settings.") }
+        var seen = Set<String>()
+        for setting in settings {
+            let name = setting.key
+            guard matches(name, "^[a-z][A-Za-z0-9]{0,31}$") else {
+                error("invalid_setting_key", "Setting key \(name) must start with a lowercase letter and contain 1–32 letters or digits.")
+                continue
+            }
+            if seen.contains(name.lowercased()) { error("duplicate_settings", "Setting key \(name) is declared twice.") }
+            seen.insert(name.lowercased())
+            guard types.contains(setting.type) else {
+                error("invalid_setting_type", "Setting \(name) has an unknown type \(setting.type).")
+                continue
+            }
+            if setting.title.trimmingCharacters(in: .whitespaces).isEmpty || setting.title.count > maximumTitle {
+                error("invalid_setting_title", "Setting \(name) needs a title of 1–\(maximumTitle) characters.")
+            }
+            let allowed: [String: Set<String>] = [
+                "toggle": ["default"], "choice": ["default", "options"], "text": ["default", "maxLength", "placeholder"],
+                "number": ["default", "min", "max", "step"], "date": ["default"], "color": ["default"], "place": [], "calendar": [],
+            ]
+            let present: [(String, Bool)] = [
+                ("default", setting.default != nil), ("options", setting.options != nil), ("min", setting.min != nil), ("max", setting.max != nil),
+                ("step", setting.step != nil), ("maxLength", setting.maxLength != nil), ("placeholder", setting.placeholder != nil),
+            ]
+            for (field, isPresent) in present where isPresent && !(allowed[setting.type] ?? []).contains(field) {
+                error("invalid_setting_field", "Setting \(name) of type \(setting.type) cannot declare \(field).")
+            }
+            switch setting.type {
+            case "toggle":
+                if let value = setting.default, case .bool = value {} else if setting.default != nil {
+                    error("invalid_setting_default", "Setting \(name) needs a true or false default.")
+                }
+            case "choice":
+                let options = setting.options ?? []
+                if options.isEmpty || options.count > maximumOptions { error("invalid_setting_options", "Setting \(name) needs 1–\(maximumOptions) options.") }
+                var values = Set<String>()
+                for option in options {
+                    if option.value.isEmpty || option.value.count > maximumOptionValue || option.value.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) {
+                        error("invalid_setting_options", "Setting \(name) has an option value that is empty, too long or contains control characters.")
+                    }
+                    if option.title.trimmingCharacters(in: .whitespaces).isEmpty || option.title.count > maximumTitle {
+                        error("invalid_setting_options", "Setting \(name) has an option without a 1–\(maximumTitle) character title.")
+                    }
+                    if values.contains(option.value) { error("invalid_setting_options", "Setting \(name) has the option \(option.value) twice.") }
+                    values.insert(option.value)
+                }
+                if let value = setting.default {
+                    if case .string(let text) = value, values.contains(text) {} else {
+                        error("invalid_setting_default", "Setting \(name) needs a default that is one of its options.")
+                    }
+                }
+            case "text":
+                let maximum = setting.maxLength ?? Double(defaultTextLength)
+                if maximum.rounded() != maximum || maximum < 1 || maximum > Double(maximumText) {
+                    error("invalid_setting_length", "Setting \(name) needs a maxLength from 1 to \(maximumText).")
+                }
+                if let value = setting.default {
+                    if case .string(let text) = value, Double(text.count) <= maximum {} else {
+                        error("invalid_setting_default", "Setting \(name) needs a text default of at most \(Int(maximum)) characters.")
+                    }
+                }
+                if let placeholder = setting.placeholder, placeholder.count > maximumPlaceholder {
+                    error("invalid_setting_placeholder", "Setting \(name) has a placeholder longer than \(maximumPlaceholder) characters.")
+                }
+            case "number":
+                if let min = setting.min, let max = setting.max, min < max {} else {
+                    error("invalid_setting_range", "Setting \(name) needs min and max, with min below max.")
+                }
+                if let step = setting.step, !(step > 0) { error("invalid_setting_range", "Setting \(name) needs a step above zero.") }
+                if let value = setting.default {
+                    if case .number(let number) = value, let min = setting.min, let max = setting.max, number >= min, number <= max {} else {
+                        error("invalid_setting_default", "Setting \(name) needs a number default between min and max.")
+                    }
+                }
+            case "date":
+                if let value = setting.default {
+                    if case .string(let text) = value, validDate(text) {} else {
+                        error("invalid_setting_default", "Setting \(name) needs a date default written as YYYY-MM-DD.")
+                    }
+                }
+            case "color":
+                if let value = setting.default {
+                    if case .string(let text) = value, validColor(text) {} else {
+                        error("invalid_setting_default", "Setting \(name) needs a color default written as #RRGGBB in capitals.")
+                    }
+                }
+            case "calendar":
+                if !manifest.permissions.contains(.calendar) {
+                    error("setting_calendar_permission", "Setting \(name) picks a calendar, which requires the calendar permission.")
+                }
+            default:
+                break
+            }
+        }
+    }
+
+    /// The value a setting has when nothing valid is saved.
+    static func defaultValue(_ setting: WidgetPackageSetting) -> Any {
+        if let value = setting.default { return value.jsonValue }
+        switch setting.type {
+        case "toggle": return false
+        case "choice": return setting.options?.first?.value ?? ""
+        case "text": return ""
+        case "number": return setting.min ?? 0
+        default: return NSNull()
+        }
+    }
+
+    private static func number(_ value: Any) -> Double? {
+        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+        let double = number.doubleValue
+        return double.isFinite ? double : nil
+    }
+
+    private static func isBool(_ value: Any) -> Bool {
+        guard let number = value as? NSNumber else { return false }
+        return CFGetTypeID(number) == CFBooleanGetTypeID()
+    }
+
+    /// Whether a saved value fits its declaration.
+    static func isValid(_ setting: WidgetPackageSetting, value: Any) -> Bool {
+        switch setting.type {
+        case "toggle": return isBool(value)
+        case "choice":
+            guard let text = value as? String else { return false }
+            return (setting.options ?? []).contains { $0.value == text }
+        case "text":
+            guard let text = value as? String else { return false }
+            let maximum = Int(setting.maxLength ?? Double(defaultTextLength))
+            let forbidden = text.unicodeScalars.contains { scalar in
+                (scalar.value < 0x20 && ![0x09, 0x0A, 0x0D].contains(scalar.value)) || scalar.value == 0x7F
+            }
+            return text.count <= maximum && !forbidden
+        case "number":
+            guard let number = number(value), let min = setting.min, let max = setting.max else { return false }
+            return number >= min && number <= max
+        case "date": return (value as? String).map(validDate) ?? false
+        case "color": return (value as? String).map(validColor) ?? false
+        case "place":
+            guard let place = value as? [String: Any], Set(place.keys).isSubset(of: ["name", "latitude", "longitude"]),
+                  let name = place["name"] as? String, !name.trimmingCharacters(in: .whitespaces).isEmpty, name.count <= maximumPlaceName,
+                  let latitude = place["latitude"].flatMap(number), let longitude = place["longitude"].flatMap(number) else { return false }
+            return (-90...90).contains(latitude) && (-180...180).contains(longitude)
+        case "calendar":
+            guard let text = value as? String else { return false }
+            return !text.isEmpty && text.count <= maximumCalendarID
+        default: return false
+        }
+    }
+
+    /// Merges saved values over the defaults. `saved` is the stored record,
+    /// `{ "formatVersion": 1, "values": {...} }`, as an object or JSON text.
+    static func resolve(_ declarations: [WidgetPackageSetting]?, saved: Any?) -> [String: Any] {
+        var record = saved
+        if let text = saved as? String { record = text.data(using: .utf8).flatMap { try? JSONSerialization.jsonObject(with: $0) } }
+        var values: [String: Any] = [:]
+        if let object = record as? [String: Any], let version = object["formatVersion"].flatMap(number), version == 1,
+           !isBool(object["formatVersion"] as Any), let saved = object["values"] as? [String: Any] {
+            values = saved
+        }
+        var result: [String: Any] = [:]
+        for setting in declarations ?? [] {
+            if let value = values[setting.key], isValid(setting, value: value) { result[setting.key] = value }
+            else { result[setting.key] = defaultValue(setting) }
+        }
+        return result
+    }
+
+    /// The record the app saves. Values that do not fit are dropped.
+    static func record(_ declarations: [WidgetPackageSetting]?, values: [String: Any]) throws -> [String: Any] {
+        var kept: [String: Any] = [:]
+        for setting in declarations ?? [] {
+            if let value = values[setting.key], isValid(setting, value: value) { kept[setting.key] = value }
+        }
+        let record: [String: Any] = ["formatVersion": 1, "values": kept]
+        let data = try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys])
+        guard data.count <= maximumStoredBytes else {
+            throw NSError(domain: "ScriptWidget.Settings", code: 1, userInfo: [NSLocalizedDescriptionKey: "Saved settings are limited to \(maximumStoredBytes) bytes."])
+        }
+        return record
     }
 }

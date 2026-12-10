@@ -433,7 +433,7 @@ struct ScriptWidgetBuildManifest: Codable, Equatable {
 
 enum ScriptWidgetBuildContract {
     static let runtimeAPIVersion = "1.0"
-    static let nativeRuntimeAPIVersion = "1.6"
+    static let nativeRuntimeAPIVersion = "1.7"
     static let compilerFingerprint = "scriptwidget-babel-v5"
 }
 
@@ -1256,7 +1256,7 @@ struct ScriptWidgetPackage: Sendable {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         let allowedKeys: Set<String> = [
             "formatVersion", "id", "name", "version", "runtimeVersion", "minimumRuntimeVersion", "timeline", "entry",
-            "supportedFamilies", "permissions", "networkDomains", "plugins", "actions", "controls", "pushUpdates", "description",
+            "supportedFamilies", "permissions", "networkDomains", "plugins", "actions", "controls", "pushUpdates", "settings", "description",
             "category", "tags", "icon", "preview", "author", "license"
         ]
         guard Set(object.keys).isSubset(of: allowedKeys) else { return nil }
@@ -1277,6 +1277,12 @@ struct ScriptWidgetPackage: Sendable {
         if let pushUpdates = object["pushUpdates"] as? [String: Any],
            !Set(pushUpdates.keys).isSubset(of: ["registrationURL", "channel"]) {
             return nil
+        }
+        if let settings = object["settings"] {
+            guard settings is NSNull || (settings as? [[String: Any]])?.allSatisfy({ item in
+                Set(item.keys).isSubset(of: WidgetPackageSetting.allowedKeys)
+                    && ((item["options"] as? [[String: Any]])?.allSatisfy { Set($0.keys).isSubset(of: ["value", "title"]) } ?? true)
+            }) == true else { return nil }
         }
         return try? JSONDecoder().decode(WidgetPackageManifest.self, from: data)
     }

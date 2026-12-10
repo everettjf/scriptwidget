@@ -26,6 +26,7 @@ Build widgets for iPhone, iPad, Mac, Android, Windows and Linux with JavaScript 
 - [Widget & Skills Gallery](gallery.md) — discover, verify, install, update, and submit community packages.
 - [Data Source Plugins](data-source-plugins.md) — safe third-party API connectors and the Mac Data Source Lab.
 - [Package 2.0](package-format.md) — `widget.json`, compatibility, and secure imports.
+- [Widget settings](settings-api.md) — Settings 1.0: declared settings, the generated form and `$settings`.
 - [Modern WidgetKit features](widgetkit-modern-features.md) — rendering modes, Live Activities, controls, intents, and push updates.
 - [Local Live Activities](live-activities.md) — start, update, restore and finish installation-bound activities; local demo and platform limits.
 - [Local plants and pets](local-companions.md) — explicit care, saved history, personal schedules and original JSX companions.

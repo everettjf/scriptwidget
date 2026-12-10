@@ -114,6 +114,7 @@ for (const [file, apis] of Object.entries({
   "photos-api.md": ["$photos"],
   "reminders-api.md": ["$reminders"],
   "services-api.md": ["$services"],
+  "settings-api.md": ["$settings"],
   "storage-api.md": ["$storage"],
   "system-services-api.md": ["$weather", "$alarms", "$documents", "$contacts", "$maps", "$home", "$notifications"],
 })) {

@@ -55,6 +55,10 @@ The machine-readable contract is [`widget.schema.json`](../Shared/ScriptWidgetRu
   contains an HTTPS `registrationURL` on a declared `networkDomains` host and a
   non-secret `channel`. ScriptWidget posts the WidgetKit token, package ID, and
   channel when the token changes; packages never receive the token in JSX.
+- `settings`: optional Settings 1.0 declarations (runtime 1.7): up to 24
+  settings of the types `toggle`, `choice`, `text`, `number`, `date`, `color`,
+  `place` and `calendar`. The app draws a form from them and scripts read the
+  values from `$settings`. See [Widget settings](settings-api.md).
 - `permissions`: declared capabilities: `network`, `location`, `health`, `calendar`, `reminders`, `remindersWrite`, `photos`, `services`, `storage`, or `files`.
 - `networkDomains`: lowercase host allowlist. It requires `network`; use exact hosts or a leading wildcard such as `*.example.com`.
 - `plugins`: optional Data Source Plugin identifiers. Every data-source request also requires `network` and a matching `networkDomains` entry.

@@ -45,7 +45,7 @@ export async function buildSharedJS({ output, banner, compilerFingerprint, hostF
   fs.mkdirSync(output, { recursive: true });
   fs.writeFileSync(path.join(output, "kernel.js"), `${banner}globalThis.__swKernel = ${scriptWidgetKernel.toString()};\n`);
 
-  const prepareModules = ["contract.js", "packageFiles.js", "timeZones.js", "timeline.js", "package/manifest.js", "compiler.js", "prepare.js"];
+  const prepareModules = ["contract.js", "packageFiles.js", "timeZones.js", "timeline.js", "package/settings.js", "package/manifest.js", "compiler.js", "prepare.js"];
   fs.writeFileSync(path.join(output, "prepare.js"),
     `${banner}globalThis.__swPrepareBundle = (function () {\n${prepareModules.map(moduleBody).join("\n")}\n` +
     "return { createCompiler, preparePackage, buildTimelinePlan, decodeManifest, validateManifest, normalizePackagePath };\n})();\n");

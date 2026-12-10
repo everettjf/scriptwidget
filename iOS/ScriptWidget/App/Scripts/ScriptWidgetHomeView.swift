@@ -97,6 +97,7 @@ struct ScriptWidgetHomeView: View {
     @State private var selectedEditItem: ScriptModel?
     @State private var selectedShareItem: ScriptModel?
     @State private var selectedRecordItem: ScriptModel?
+    @State private var selectedSettingsItem: ScriptModel?
     @State private var selectedCloudItem: ScriptModel?
     @State private var selectedSystemItem: ScriptModel?
     @State private var selectedDeleteItem: ScriptModel?
@@ -139,6 +140,7 @@ struct ScriptWidgetHomeView: View {
                 }
                 .sheet(item: $selectedSystemItem) { item in ScriptWidgetSystemAccessView(package: item.package) }
             .sheet(item: $selectedCloudItem) { item in ScriptWidgetCloudJSONView(package: item.package) }
+                .sheet(item: $selectedSettingsItem) { item in ScriptWidgetSettingsView(package: item.package) }
                 .sheet(item: $selectedRecordItem) { item in
                     ScriptWidgetRecordsView(package: item.package)
                 }
@@ -282,6 +284,9 @@ struct ScriptWidgetHomeView: View {
                             WidgetRowView(model: item)
                         }
                         .contextMenu {
+                            if ScriptWidgetSettingsView.isAvailable(for: item.package) {
+                                Button { selectedSettingsItem = item } label: { Label("Settings", systemImage: "slider.horizontal.3") }
+                            }
                             if ScriptWidgetSystemAccessView.supports(item.package) {
                                 Button("System Access", systemImage: "hand.raised") { selectedSystemItem = item }
                             }
@@ -293,6 +298,9 @@ struct ScriptWidgetHomeView: View {
                             }
                         }
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
+                            if ScriptWidgetSettingsView.isAvailable(for: item.package) {
+                                Button { selectedSettingsItem = item } label: { Label("Settings", systemImage: "slider.horizontal.3") }.tint(.indigo)
+                            }
                             if (try? ScriptWidgetRecordKind.load(package: item.package)) != nil {
                                 Button { selectedRecordItem = item } label: { Label("Records", systemImage: "list.bullet.rectangle") }.tint(.teal)
                             }

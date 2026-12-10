@@ -24,6 +24,7 @@ struct SidebarView: View {
     @State private var widgetGuideShowingSheet = false
     @State private var searchText = ""
     @State private var selectedRecordItem: ScriptModel?
+    @State private var selectedSettingsItem: ScriptModel?
     @State private var selectedCloudItem: ScriptModel?
     @State private var selectedSystemItem: ScriptModel?
 
@@ -43,6 +44,7 @@ struct SidebarView: View {
             .sheet(item: $selectedSystemItem) { item in ScriptWidgetSystemAccessView(package: item.package) }
             .sheet(item: $selectedCloudItem) { item in ScriptWidgetCloudJSONView(package: item.package) }
             .sheet(item: $selectedRecordItem) { item in ScriptWidgetRecordsView(package: item.package) }
+            .sheet(item: $selectedSettingsItem) { item in ScriptWidgetSettingsView(package: item.package) }
             .sheet(isPresented: $renameShowingSheet) {
                 RenameConfirmView(currentName: $renameCurrentName, inputName: $renameInputName)
             }
@@ -149,6 +151,9 @@ struct SidebarView: View {
                                 .padding(.vertical, 2)
                         }
                         .contextMenu(menuItems: {
+                            if ScriptWidgetSettingsView.isAvailable(for: item.package) {
+                                Button("Settings", systemImage: "slider.horizontal.3") { selectedSettingsItem = item }
+                            }
                             if ScriptWidgetSystemAccessView.supports(item.package) {
                                 Button("System Access", systemImage: "hand.raised") { selectedSystemItem = item }
                             }
