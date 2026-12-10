@@ -789,3 +789,5 @@ swift Tools/ScriptWidgetPreview/Scripts/contact-sheets.swift Resource/WidgetDemo
 - 测试虚拟机（RiftVM，Omarchy 4.5，aarch64）：896 个测试通过；打出 aarch64 压缩包，在虚拟机上用 `install.sh` 覆盖安装 0.1.5，`scriptwidget doctor` 通过，后台服务在运行，`omarchy restart shell` 后 30 个小组件回到桌面（`grim` 截图）。
 - x86_64 压缩包由 "Linux release archive" 工作流在 Arch Linux 容器里打出，测试和解包检查通过。
 - 没做：这一版的 `PKGBUILD` 没有用 pacman 构建安装；x86_64 压缩包没有在真的 x86_64 电脑上跑过。
+
+2026-12-09，Liquid Capsule 模板：在 Apple silicon Mac 上用 `cargo test -p sw-render --test corpus` 画出，和其他平台的图一致（见 [Widget themes](../widget-themes.md#liquid-capsule-style)）。没有在 Omarchy 桌面上看过。

@@ -1,6 +1,6 @@
 # 开箱即用的小组件：计划
 
-更新日期：2026-12-09。状态：规划，尚未开工。
+更新日期：2026-12-09。状态：P0 完成，其余未开工。
 
 目标：Gallery 里有一批好看、拿来就能放到桌面的小组件。用户在表单里打几个勾就能用，不碰代码；想改代码的人点一下 Fork，得到一份自己的副本。
 
@@ -26,11 +26,13 @@
 
 ## P0 视觉原型
 
-- [ ] 做一个原型包：胶囊、液面（`rect` 加一排相互重叠的 `ellipse` 当波峰）、大号数字加小号单位、深色底板。液面高度由一个 0～1 的数决定。
-- [ ] 在 iPhone 模拟器、Mac、Web Studio、Android、Windows 和 Linux 的命令行渲染上截图，看是否走样（字体宽度不同，Android、Windows、Linux 用 Inter）。
-- [ ] 把这套样式写进 [Widget themes](widget-themes.md)，作为后面所有小组件照抄的约定：颜色、圆角、留白、浅色和深色下的写法、accented 渲染模式下的退路。
+- [x] 做一个原型包：胶囊、液面（`rect` 加一排相互重叠的 `ellipse` 当波峰）、大号数字加小号单位、深色底板。液面高度由一个 0～1 的数决定。
+- [x] 在 iPhone 模拟器、Mac、Web Studio、Android、Windows 和 Linux 的命令行渲染上截图，看是否走样（字体宽度不同，Android、Windows、Linux 用 Inter）。
+- [x] 把这套样式写进 [Widget themes](widget-themes.md)，作为后面所有小组件照抄的约定：颜色、圆角、留白、浅色和深色下的写法、accented 渲染模式下的退路。
 
 完成标准：五个平台截图放在一起，液面和波峰都画得出来，没有明显走样。
+
+结果：内置模板 **Liquid Capsule**，对照图和做法在 [Widget themes](widget-themes.md#liquid-capsule-style)。Android、Windows、Linux 用 Inter 字体，数字略宽，其他一致。
 
 ## S1 Settings 1.0（声明式设置）
 
