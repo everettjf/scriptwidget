@@ -12,7 +12,7 @@
   const asyncValue = call => ({then(resolve, reject) { try { return resolve(call()); } catch (e) { if (reject) return reject(String(e)); throw e; }}});
   const includes = Function.prototype.call.bind(Array.prototype.includes);
   const groups = {};
-  const caps = {health:'health',location:'location',calendar:'calendar',photos:'photos',reminders:'reminders',services:'services',music:'music',notifications:'notifications',alarms:'alarms',maps:'maps',weather:'weather',documents:'documents',contacts:'contacts',home:'home'};
+  const caps = {health:'health',location:'location',calendar:'calendar',photos:'photos',reminders:'reminders',services:'services',music:'music',notifications:'notifications',alarms:'alarms',maps:'maps',weather:'weather',documents:'documents',contacts:'contacts',home:'home',bluetooth:'bluetooth'};
   for (const item of catalog) {
     const [group, method] = item.id.split('.');
     const object = groups[group] ?? (groups[group] = {});

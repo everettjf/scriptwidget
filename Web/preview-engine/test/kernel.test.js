@@ -177,6 +177,66 @@ test("CPU usage and network throughput are preview samples that mocks can replac
   });
 });
 
+test("Bluetooth batteries need the bluetooth permission, use editable samples and never grant access through mocks", async () => {
+  const source = `
+    const show = (devices) => $render(<text>{JSON.stringify({
+      available: $bluetooth.isAvailable(), status: $bluetooth.authorizationStatus(), devices,
+    })}</text>);
+    $bluetooth.devices().then((value) => show({ value }), (error) => show({ error: String(error) }));`;
+  const manifest = (permissions, minimumRuntimeVersion = "1.9") => ({ ...newManifest("Bluetooth"), minimumRuntimeVersion, permissions });
+  const values = async (permissions, options = {}) => {
+    const widget = manifest(permissions);
+    const result = await run(source, { ...options, manifest: widget, files: { "widget.json": JSON.stringify(widget) } });
+    assert.equal(result.error, null, JSON.stringify(result.error));
+    return JSON.parse(JSON.parse(result.tree).children[0]);
+  };
+  // Undeclared: nothing is available and devices() is denied, even with a mock that says otherwise.
+  const allow = { api: { "$bluetooth.isAvailable": { value: true }, "$bluetooth.authorizationStatus": { value: "authorized" },
+    "$bluetooth.devices": { value: { status: "ok", items: [] } } } };
+  for (const options of [{}, { fixtures: allow }]) {
+    const undeclared = await values([], options);
+    assert.equal(undeclared.available, false);
+    assert.equal(undeclared.status, "undeclared");
+    assert.match(undeclared.devices.error, /^\[permission_denied\] Declare bluetooth/);
+  }
+  // Declared: the default sample, with left/right/case for headphones and one level for a mouse.
+  const sample = await values(["bluetooth"]);
+  assert.equal(sample.available, true);
+  assert.equal(sample.status, "authorized");
+  assert.deepEqual(sample.devices.value, { status: "ok", items: [
+    { name: "AirPods Pro", kind: "headphones", battery: { left: 0.8, right: 0.75, case: 0.5 }, charging: false },
+    { name: "Magic Mouse", kind: "mouse", battery: { level: 0.62 }, charging: null },
+  ] });
+  // A mock replaces the sample; an invalid one (an address, a level above 1, too many items) is refused.
+  const keyboard = { status: "ok", items: [{ name: "Magic Keyboard", kind: "keyboard", battery: { level: 0.4 }, charging: true }] };
+  assert.deepEqual((await values(["bluetooth"], { fixtures: { api: { "$bluetooth.devices": { value: keyboard } } } })).devices.value, keyboard);
+  const item = { name: "Mouse", kind: "mouse", battery: { level: 0.5 }, charging: null };
+  for (const invalid of [
+    { status: "ok", items: [{ ...item, address: "00:11:22:33:44:55" }] },
+    { status: "ok", items: [{ ...item, battery: { level: 1.5 } }] },
+    { status: "ok", items: [{ ...item, battery: {} }] },
+    { status: "ok", items: [{ ...item, kind: "phone" }] },
+    { status: "ok", items: [{ ...item, name: "x".repeat(65) }] },
+    { status: "ok", items: Array.from({ length: 17 }, () => item) },
+    { status: "unknown", items: [] },
+  ]) {
+    assert.match((await values(["bluetooth"], { fixtures: { api: { "$bluetooth.devices": { value: invalid } } } })).devices.error, /mock_invalid/);
+  }
+  // A platform without it: isAvailable() is false and devices() rejects as unsupported.
+  const unsupported = await values(["bluetooth"], { fixtures: { api: { "$bluetooth.isAvailable": { value: false }, "$bluetooth.authorizationStatus": { value: "unavailable" } } } });
+  assert.equal(unsupported.available, false);
+  assert.equal(unsupported.status, "unavailable");
+  assert.match(unsupported.devices.error, /^\[unsupported_platform\]/);
+});
+
+test("the bluetooth permission is a Package 2.0 permission of runtime 1.9", async () => {
+  const { validateManifest } = await import("../src/package/manifest.js");
+  const codes = (patch) => validateManifest({ ...newManifest("Bluetooth"), ...patch }, ["main.jsx"]).issues.map((item) => item.code);
+  assert.ok(!codes({ permissions: ["bluetooth"], minimumRuntimeVersion: "1.9" }).includes("bluetooth_runtime"));
+  assert.ok(codes({ permissions: ["bluetooth"], minimumRuntimeVersion: "1.8" }).includes("bluetooth_runtime"));
+  assert.ok(codes({ permissions: ["bluetooth"] }).includes("bluetooth_runtime"));
+});
+
 test("mock storage resets between runs and direct host values retain precedence", async () => {
   const fixtures = { storage: { count: "7", history: { days: ["today"] } }, device: { name: "Fixture" }, system: { brightness: 0.2 } };
   const source = `const initial = $storage.getString("count"); $storage.setString("count", "8"); $render(<text>{JSON.stringify({ initial, next: $storage.getString("count"), history: $storage.getJSON("history"), name: $device.name(), brightness: $system.brightness() })}</text>);`;

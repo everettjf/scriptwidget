@@ -147,6 +147,35 @@ __swRegisterAPIs(function (apis, helpers, bridge) {
   };
 });
 
+// MARK: - $bluetooth (runtime 1.9)
+//
+// A host that reads accessory batteries lists "$bluetooth" in supportedAPIs
+// and enforces the bluetooth permission itself (Android and Linux). Elsewhere
+// (Windows) nothing is read: a package that declares bluetooth is told the
+// platform is unsupported, one that does not is told to declare it.
+__swRegisterAPIs(function (apis, helpers, bridge) {
+  "use strict";
+  const { nativePromise, config } = helpers;
+  if ((bridge.job.supportedAPIs ?? []).includes("$bluetooth")) {
+    apis.$bluetooth = {
+      isAvailable() { return bridge.call("bluetooth.isAvailable") === true; },
+      authorizationStatus() { return String(bridge.call("bluetooth.authorizationStatus") ?? "undeclared"); },
+      devices: () => nativePromise((resolve, reject) => bridge.callAsync("bluetooth.devices", {}, resolve, reject)),
+    };
+    return;
+  }
+  const platform = typeof bridge.job.platformName === "string" ? bridge.job.platformName : "Android";
+  const permissions = config.hasManifest === true && Array.isArray(config.manifest?.permissions) ? config.manifest.permissions : [];
+  const declared = permissions.includes("bluetooth");
+  apis.$bluetooth = {
+    isAvailable: () => false,
+    authorizationStatus: () => (declared ? "unavailable" : "undeclared"),
+    devices: () => nativePromise((resolve, reject) => reject(declared
+      ? `[unsupported_platform] $bluetooth.devices is not supported on ${platform} in this release`
+      : "[permission_denied] Declare bluetooth in widget.json")),
+  };
+});
+
 // MARK: - Appearance
 //
 // A widget bitmap cannot follow the system theme by itself, so the host

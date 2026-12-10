@@ -271,6 +271,7 @@ class ScriptWidgetRunningState {
     var expandedHealthProviderForTesting: (any ScriptWidgetExpandedHealthProviding)?
     var calendarProviderForTesting: ScriptWidgetCalendarProvider?
     var musicProviderForTesting: (any ScriptWidgetMusicProviding)?
+    var bluetoothProviderForTesting: (any ScriptWidgetBluetoothProviding)?
     var serviceConnectionsForTesting: ScriptWidgetServiceConnections?
     var serviceReaderForTesting: ScriptWidgetServiceReader?
     var photosProviderForTesting: (any ScriptWidgetPhotosProviding)?

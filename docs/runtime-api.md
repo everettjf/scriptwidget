@@ -1,8 +1,10 @@
-# ScriptWidget runtime API 1.8
+# ScriptWidget runtime API 1.9
 
 The public JavaScript/JSX host contract is versioned independently from the app. Scripts can read `$runtime.apiVersion` and must feature-detect optional device capabilities.
 
 ## Global API
+
+Version 1.9 adds the read-only [`$bluetooth`](bluetooth-api.md) namespace and the `bluetooth` package permission: `devices()` returns the battery levels of connected accessories (name, kind, level and charging, never an address). The Mac reads Apple keyboards, mice and trackpads, Android reads external input devices, Linux reads `/sys/class/power_supply`; iPhone, iPad and Windows answer `[unsupported_platform]`.
 
 Version 1.8 adds two read-only measurements of the whole machine to `$system`: `cpuUsage()` returns the CPU busy share from 0 to 1, and `networkThroughput()` returns `{ receivedBytesPerSecond, sentBytesPerSecond }` summed over every network interface except the loopback. The host takes two samples about 200 ms apart when the script asks, and reuses the result for a second. They need no permission. The Mac, Windows and Linux measure them; iPhone, iPad and Android throw `[unsupported_platform]`. `$system.supports("cpuUsage")` and `$system.supports("networkThroughput")` tell a script which it can call, so it can show something else without a `try`/`catch`. A widget that calls them should declare `minimumRuntimeVersion` 1.8.
 
@@ -41,6 +43,7 @@ A widget package installs on every system, but not every API has something behin
 | `$location` | Yes | No | Yes; widgets see the position saved while the app was open | No | No |
 | `$health` | Yes | No | Health Connect; no ring goals or stand time | No | No |
 | `$music` | Yes | No | The active media session of any app | No | The active MPRIS player, read only |
+| `$bluetooth` (runtime 1.9) | No | Apple keyboards, mice and trackpads; no AirPods | External input devices that report a battery; no headphones | No | Accessories in /sys/class/power_supply; headphones only when their driver publishes a battery there |
 | `$alarms` | Yes | No | Yes, inexact, no system alarm UI | No | No |
 | `$reminders` | Yes | Yes | No | No | No |
 | `$home` | Yes | No | No | No | No |

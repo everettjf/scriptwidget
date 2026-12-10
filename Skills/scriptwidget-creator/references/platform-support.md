@@ -73,6 +73,7 @@ What a script draws with. Android, Windows and Linux use one shared renderer, so
 | `$location` | Yes | No | Yes; widgets see the position saved while the app was open | No | No |
 | `$health` | Yes | No | Health Connect; no ring goals or stand time | No | No |
 | `$music` | Yes | No | The active media session of any app | No | The active MPRIS player, read only |
+| `$bluetooth` (runtime 1.9) | No | Apple keyboards, mice and trackpads; no AirPods | External input devices that report a battery; no headphones | No | Accessories in /sys/class/power_supply; headphones only when their driver publishes a battery there |
 | `$alarms` | Yes | No | Yes, inexact, no system alarm UI | No | No |
 | `$reminders` | Yes | Yes | No | No | No |
 | `$home` | Yes | No | No | No | No |

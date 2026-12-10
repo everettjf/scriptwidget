@@ -615,6 +615,12 @@ export function scriptWidgetKernel(global, host, configJSON) {
       isAvailable: () => false, authorizationStatus: () => "unavailable",
       current: unavailablePromise("music.current"),
     },
+    // Runtime 1.9. The preview answers with editable samples, never with this
+    // computer's accessories; the policy below replaces devices().
+    $bluetooth: {
+      isAvailable: () => true, authorizationStatus: () => "authorized",
+      devices: unavailablePromise("bluetooth.devices"),
+    },
     $photos: {
       isAvailable: () => false, authorizationStatus: () => "unavailable",
       requestAuthorization: unavailablePromise("photos.authorization"), items: unavailablePromise("photos.items"),
@@ -758,13 +764,13 @@ export function scriptWidgetKernel(global, host, configJSON) {
   // imports, runtime contracts and network policy continue to execute normally.
   // Fresh bridged values prevent a script from modifying later mock responses.
   const apiMocks = fixtures.api ?? {};
-  for (const namespace of ["$device", "$system", "$health", "$location", "$calendar", "$reminders", "$photos", "$music"]) {
+  for (const namespace of ["$device", "$system", "$health", "$location", "$calendar", "$reminders", "$photos", "$music", "$bluetooth"]) {
     for (const method of ObjectKeys(apis[namespace])) {
       const mock = apiMocks[`${namespace}.${method}`];
       if (!mock || typeof mock !== "object" || ArrayIsArray(mock)) continue;
       const hasError = Object.prototype.hasOwnProperty.call(mock, "error");
       if (!hasError && !Object.prototype.hasOwnProperty.call(mock, "value")) continue;
-      const asynchronous = (["$calendar", "$reminders", "$photos", "$music"].includes(namespace) && !["isAvailable", "authorizationStatus"].includes(method)) || (namespace === "$health" && !["isAvailable", "authorizationStatus"].includes(method)) ||
+      const asynchronous = (["$calendar", "$reminders", "$photos", "$music", "$bluetooth"].includes(namespace) && !["isAvailable", "authorizationStatus"].includes(method)) || (namespace === "$health" && !["isAvailable", "authorizationStatus"].includes(method)) ||
         (namespace === "$location" && (method === "current" || method === "requestAuthorization"));
       apis[namespace][method] = asynchronous
         ? () => nativePromise((resolve, reject) => hasError ? reject(nativeString(mock.error)) : resolve(bridgeValue(mock.value, 0)))
@@ -808,6 +814,44 @@ export function scriptWidgetKernel(global, host, configJSON) {
           typeof value.capturedAt !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/.test(value.capturedAt) || !Number.isFinite(datePrototypeGetTime.call(new DateCtor(value.capturedAt)))) throw new Error("[music_snapshot] Invalid Music playback snapshot");
       resolve(bridgeValue(value, 0));
     } catch (error) { reject(nativeString(error)); }
+  });
+  // Runtime 1.9 $bluetooth: battery levels of connected accessories. Only a
+  // package that declares bluetooth sees anything; mocks cannot grant it.
+  // Names, kinds and levels only: an address or identifier is never part of a reply.
+  const bluetoothDeclared = () => config.hasManifest && config.manifest?.permissions?.includes("bluetooth") === true;
+  const bluetoothAvailable = apis.$bluetooth.isAvailable, bluetoothStatus = apis.$bluetooth.authorizationStatus;
+  const bluetoothSample = { status: "ok", items: [
+    { name: "AirPods Pro", kind: "headphones", battery: { left: 0.8, right: 0.75, case: 0.5 }, charging: false },
+    { name: "Magic Mouse", kind: "mouse", battery: { level: 0.62 }, charging: null },
+  ] };
+  apis.$bluetooth.isAvailable = () => bluetoothDeclared() && bluetoothAvailable() === true;
+  apis.$bluetooth.authorizationStatus = () => {
+    if (!bluetoothDeclared()) return "undeclared";
+    const value = bluetoothStatus();
+    if (!["authorized", "denied", "notDetermined", "unavailable"].includes(value)) throw new Error("[mock_invalid] Invalid Bluetooth authorization status");
+    return value;
+  };
+  apis.$bluetooth.devices = () => nativePromise((resolve, reject) => {
+    try {
+      if (!bluetoothDeclared()) throw new Error("[permission_denied] Declare bluetooth in widget.json");
+      if (timelineProjection || liveActivityPresentation) throw new Error("[timeline_read_only] Read Bluetooth batteries in the current entry");
+      if (++dataQueries > contract.maximumDataQueries) throw new Error("[query_limit] Too many system data queries");
+      if (!apis.$bluetooth.isAvailable()) throw new Error("[unsupported_platform] $bluetooth.devices is not supported on this platform");
+      if (apis.$bluetooth.authorizationStatus() !== "authorized") throw new Error("[permission_denied] Allow Bluetooth access in the app");
+      const mock = apiMocks["$bluetooth.devices"];
+      if (mock?.error !== undefined) throw new Error(nativeString(mock.error));
+      const value = unbridge(bridgeValue(mock && Object.prototype.hasOwnProperty.call(mock, "value") ? mock.value : bluetoothSample, 0));
+      const exact = (input, keys) => input !== null && typeof input === "object" && !ArrayIsArray(input) && ObjectKeys(input).every(key => keys.includes(key));
+      const level = input => typeof input === "number" && Number.isFinite(input) && input >= 0 && input <= 1;
+      const name = input => typeof input === "string" && input.length > 0 && [...input].length <= 64 && !/[\p{Cc}\p{Cf}]/u.test(input);
+      if (!exact(value, ["status", "items"]) || !["ok", "off"].includes(value.status) || !ArrayIsArray(value.items) || value.items.length > 16 ||
+          value.items.some(item => !exact(item, ["name", "kind", "battery", "charging"]) || !name(item.name) ||
+            !["headphones", "mouse", "keyboard", "trackpad", "other"].includes(item.kind) || !exact(item.battery, ["level", "left", "right", "case"]) ||
+            ObjectKeys(item.battery).length === 0 || !Object.values(item.battery).every(level) || !(item.charging === null || typeof item.charging === "boolean"))) {
+        throw new Error("[mock_invalid] Invalid Bluetooth devices sample");
+      }
+      resolve(bridgeValue(value, 0));
+    } catch (error) { reject(nativeString(error?.message ?? error)); }
   });
   const serviceProfileKeys = ["service", "subject", "username", "displayName", "publicRepositories", "privateRepositories", "followers", "following"];
   const serviceError = (code, text) => `[service_${code}] ${text}`;

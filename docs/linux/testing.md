@@ -801,3 +801,5 @@ swift Tools/ScriptWidgetPreview/Scripts/contact-sheets.swift Resource/WidgetDemo
 2026-12-09，第三批（Note、System Capsule）：`cargo test -p sw-render --test corpus` 通过，加入 REVIEWED。
 
 2026-12-09，运行时 1.8 的 `$system.cpuUsage()` 和 `$system.networkThroughput()`：在 Apple silicon Mac 上重建共用 JS 后跑 `cargo test --locked --workspace --no-fail-fast`。新加的两个测试通过：`/proc/stat`、`/proc/net/dev` 的解析和差值用假文件测；脚本调用那个测试在 Mac 上走的是没有 `/proc` 的分支（报 `[unsupported_platform]`），真正读 `/proc` 的分支要在 Linux CI 或 Omarchy 上跑。`gallery_installer` 的 `installs_every_checked_in_catalog_item_from_verified_bytes` 失败，与这次改动无关：测试把当前运行时固定写成 1.6，而第一批开箱即用小组件要求 1.7。其余全部通过。没有在 Omarchy 桌面上看过数值。
+
+2026-12-10，运行时 1.9 的 `$bluetooth`：在 Apple silicon Mac 上重建共用 JS 后跑 `cargo test --locked --workspace --no-fail-fast`，898 个通过、0 个失败、2 个忽略。新加的 `api_bluetooth` 用假的 `/sys/class/power_supply` 和 `/sys/class/rfkill` 测读取、排序、16 项上限、检查顺序和脚本调用。没有在 Omarchy 上读过真的配件电量。
