@@ -1,0 +1,23 @@
+{
+  "formatVersion": 2,
+  "id": "app.scriptwidget.template.system-capsule",
+  "name": "System Capsule",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.7",
+  "entry": "main.jsx",
+  "supportedFamilies": ["systemSmall", "systemMedium"],
+  "permissions": [],
+  "networkDomains": [],
+  "description": "How full the storage is as a liquid level, with memory, thermal state and uptime.",
+  "category": "system",
+  "tags": ["storage", "memory", "system", "capsule"],
+  "icon": "internaldrive",
+  "preview": "preview.png",
+  "settings": [
+    { "key": "showMemory", "type": "toggle", "title": "Show memory", "default": true },
+    { "key": "showThermal", "type": "toggle", "title": "Show thermal state", "default": true },
+    { "key": "showUptime", "type": "toggle", "title": "Show uptime", "default": true },
+    { "key": "color", "type": "color", "title": "Liquid color", "default": "#0A84FF" }
+  ]
+}

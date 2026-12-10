@@ -1,0 +1,22 @@
+{
+  "formatVersion": 2,
+  "id": "app.scriptwidget.template.note-capsule",
+  "name": "Note Capsule",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.7",
+  "entry": "main.jsx",
+  "supportedFamilies": ["systemSmall", "systemMedium"],
+  "permissions": [],
+  "networkDomains": [],
+  "description": "A short note on your Home Screen, written in the widget's Settings.",
+  "category": "productivity",
+  "tags": ["note", "sticky", "text", "capsule"],
+  "icon": "note.text",
+  "preview": "preview.png",
+  "settings": [
+    { "key": "title", "type": "text", "title": "Title", "maxLength": 24, "default": "Today" },
+    { "key": "note", "type": "text", "title": "Note", "maxLength": 200, "placeholder": "What to remember", "default": "Water the plants. Call Mum back before 7." },
+    { "key": "color", "type": "color", "title": "Tag color", "default": "#FFD60A" }
+  ]
+}

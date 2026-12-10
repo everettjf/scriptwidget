@@ -157,3 +157,5 @@ On 9 December 2026, Duplicate and the settings card's **Edit code** were checked
 On 9 December 2026, the first ready-made widgets (Battery, Countdown, Timer and Weather Capsule) passed `RenderTest` on the same emulator after `build-shared-js.mjs`. They were not placed on a home screen, and the Timer buttons were not tapped.
 
 On 9 December 2026, the second ready-made widgets (Week, Agenda, Clock and Shortcuts Capsule) passed `RenderTest` on the same emulator after `build-shared-js.mjs`. Not placed on a home screen; the Shortcuts buttons open an Apple-only link and do nothing useful on Android.
+
+On 9 December 2026, the third ready-made widgets (Note and System Capsule) passed `RenderTest` on the same emulator.
