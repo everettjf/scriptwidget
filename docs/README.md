@@ -43,7 +43,7 @@ Build widgets for iPhone, iPad, Mac, Android, Windows and Linux with JavaScript 
 - [Connected Services API](services-api.md) — authenticated GitHub profiles, per-widget access and editable Web mocks.
 - [Music playback API](music-api.md) — read-only playback snapshots (iPhone, iPad and Android) and editable Web samples.
 - [Bluetooth battery levels](bluetooth-api.md) — runtime 1.9 `$bluetooth`: read-only accessory batteries (Mac, Android and Linux), with the `bluetooth` permission.
-- [Audio output](audio-api.md) — runtime 1.10 `$system.audioOutput()`: the current output device and its volume, read-only, no permission (all systems but Windows).
+- [Audio output](audio-api.md) — runtime 1.10 `$system.audioOutput()`: the current output device and its volume, read-only, no permission (every system).
 - [Visual Layout editing](visual-layout.md) — shared native/Web layer editing, properties, dragging and source preservation.
 - [Widget themes](widget-themes.md) — reusable color, font and spacing tokens saved in ordinary source.
 - [Studio assets](studio-assets.md) — package images and original JSX with retained provenance and licenses.
