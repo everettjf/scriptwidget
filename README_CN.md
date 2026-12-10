@@ -8,7 +8,7 @@
 
 **使用 JavaScript、JSX 和 AI，为 iPhone、iPad、Mac、Android、Windows 与 Linux 创建 Widget**
 
-**下载：** [iPhone 和 iPad](https://apps.apple.com/app/id1555600758?platform=iphone) · [Mac](https://apps.apple.com/app/id1555600758?platform=mac) · [未签名 IPA（自行签名）](docs/unsigned-ipa.md) · [Android（APK）](https://github.com/everettjf/scriptwidget/releases?q=%22ScriptWidget+for+Android%22&expanded=true) · [Windows 预览版（Microsoft Store）](https://apps.microsoft.com/detail/9MVR97B9C938) · [Linux 预览版（Omarchy，压缩包或 PKGBUILD）](https://github.com/everettjf/scriptwidget/releases?q=%22ScriptWidget+for+Linux%22&expanded=true) · [浏览器里的 Web Studio](https://asp.run/scriptwidget/studio/)
+**下载：** [iPhone 和 iPad](https://apps.apple.com/app/id1555600758?platform=iphone) · [Mac](https://apps.apple.com/app/id1555600758?platform=mac) · [未签名 IPA](https://github.com/everettjf/scriptwidget/releases/download/ios-unsigned-ipa/ScriptWidget-unsigned.ipa)（[自行签名说明](docs/unsigned-ipa.md)） · [Android（APK）](https://github.com/everettjf/scriptwidget/releases?q=%22ScriptWidget+for+Android%22&expanded=true) · [Windows 预览版（Microsoft Store）](https://apps.microsoft.com/detail/9MVR97B9C938) · [Linux 预览版（Omarchy，压缩包或 PKGBUILD）](https://github.com/everettjf/scriptwidget/releases?q=%22ScriptWidget+for+Linux%22&expanded=true) · [浏览器里的 Web Studio](https://asp.run/scriptwidget/studio/)
 
 [English](README.md) | [简体中文](README_CN.md) | [Español](README_ES.md) | [日本語](README_JA.md) | [한국어](README_KO.md) | [Français](README_FR.md) | [Deutsch](README_DE.md) | [Português](README_PT_BR.md) | [Русский](README_RU.md) | [العربية](README_AR.md)
 
