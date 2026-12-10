@@ -25,6 +25,8 @@ struct SidebarView: View {
     @State private var searchText = ""
     @State private var selectedRecordItem: ScriptModel?
     @State private var selectedSettingsItem: ScriptModel?
+    @State private var forkedItem: ScriptModel?
+    @State private var isShowingFork = false
     @State private var selectedCloudItem: ScriptModel?
     @State private var selectedSystemItem: ScriptModel?
 
@@ -44,7 +46,12 @@ struct SidebarView: View {
             .sheet(item: $selectedSystemItem) { item in ScriptWidgetSystemAccessView(package: item.package) }
             .sheet(item: $selectedCloudItem) { item in ScriptWidgetCloudJSONView(package: item.package) }
             .sheet(item: $selectedRecordItem) { item in ScriptWidgetRecordsView(package: item.package) }
-            .sheet(item: $selectedSettingsItem) { item in ScriptWidgetSettingsView(package: item.package) }
+            .sheet(item: $selectedSettingsItem) { item in
+                ScriptWidgetSettingsView(package: item.package) { copy in forkedItem = copy; isShowingFork = true }
+            }
+            .navigationDestination(isPresented: $isShowingFork) {
+                if let forkedItem { EditorMainView(scriptModel: forkedItem) }
+            }
             .sheet(isPresented: $renameShowingSheet) {
                 RenameConfirmView(currentName: $renameCurrentName, inputName: $renameInputName)
             }
@@ -169,12 +176,9 @@ struct SidebarView: View {
                             Button("Update") {
                                 item.package.updateFiles()
                             }
-                            Button("Remix (Duplicate)") {
-                                let result = sharedScriptManager.duplicateScript(sourcePackageName: item.name)
-                                if result.0 {
-                                    NotificationCenter.default.post(name: SharedAppStore.scriptCreateNotification, object: nil)
-                                } else {
-                                    MacKitUtil.alertWarn(title: "Remix failed", message: result.1)
+                            Button("Duplicate") {
+                                if case .failure(let error) = ScriptWidgetFork.duplicate(item.package) {
+                                    MacKitUtil.alertWarn(title: "Couldn’t Duplicate Widget", message: error.localizedDescription)
                                 }
                             }
                             Button("Rename") {

@@ -1529,12 +1529,12 @@ final class ScriptManagerLifecycleTests: XCTestCase {
 
         let duplicate = manager.duplicateScript(sourcePackageName: "Renamed")
         XCTAssertTrue(duplicate.0, duplicate.1)
-        XCTAssertEqual(duplicate.1, "Renamed Remix")
-        XCTAssertEqual(manager.listScripts().map(\.name), ["Renamed", "Renamed Remix"])
+        XCTAssertEqual(duplicate.1, "Renamed Copy")
+        XCTAssertEqual(manager.listScripts().map(\.name), ["Renamed", "Renamed Copy"])
 
         _ = manager.deleteScript(packageName: "Renamed")
         XCTAssertFalse(manager.isExist(packageName: "Renamed"))
-        XCTAssertEqual(manager.listScripts().map(\.name), ["Renamed Remix"])
+        XCTAssertEqual(manager.listScripts().map(\.name), ["Renamed Copy"])
     }
 
     func testExportedWidgetArchiveIsSelectableByZIPImporter() throws {
@@ -3992,7 +3992,7 @@ extension TemplateInstallationTests {
         guard result.0 else { return }
         cacheNames.append(result.1)
         XCTAssertTrue(ScriptWidgetPackageName.isValid(result.1))
-        XCTAssertTrue(result.1.hasSuffix(" Remix"))
+        XCTAssertTrue(result.1.hasSuffix(" Copy"))
         XCTAssertLessThanOrEqual(result.1.utf8.count, 240)
         XCTAssertEqual(manager.getScriptPackage(packageName: result.1).readMainFile().0, source.readMainFile().0)
     }

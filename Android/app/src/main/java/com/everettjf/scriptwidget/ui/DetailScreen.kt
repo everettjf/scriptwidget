@@ -163,7 +163,7 @@ fun DetailScreen(navigation: NavController, name: String) {
                     DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; rename = true })
                     DropdownMenuItem(text = { Text("Duplicate") }, onClick = {
                         menu = false
-                        runCatching { AppServices.library.duplicate(item.name) }.onSuccess { navigation.navigate("package/${Uri.encode(it.name)}") { popUpTo("home") } }
+                        runCatching { forkPackage(item) }.onSuccess { navigation.navigate("package/${Uri.encode(it.name)}") { popUpTo("home") } }
                             .onFailure { Toast.makeText(context, it.message ?: "Could not duplicate", Toast.LENGTH_LONG).show() }
                     })
                     DropdownMenuItem(text = { Text("Export .swt") }, onClick = { menu = false; exporter.launch("${item.name}.swt") })
@@ -209,10 +209,14 @@ fun DetailScreen(navigation: NavController, name: String) {
                 }
             }
             // Settings 1.0: the form drawn from widget.json; `$settings` reads what it saves.
-            SettingsSection(item.installation, item.manifest) {
+            SettingsSection(item.installation, item.manifest, onSaved = {
                 revision += 1
                 WidgetScheduler.refreshPackage(context, item.installation)
-            }
+            }, onEditCode = { record ->
+                runCatching { forkPackage(item, record) }
+                    .onSuccess { copy -> navigation.navigate("package/${Uri.encode(copy.name)}") { popUpTo("home") }; navigation.navigate("editor/${Uri.encode(copy.name)}") }
+                    .onFailure { Toast.makeText(context, it.message ?: "Could not duplicate", Toast.LENGTH_LONG).show() }
+            })
             // A parameter is passed to the script as $getenv("widget-param"); most widgets do not read one.
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { advanced = !advanced }.padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {

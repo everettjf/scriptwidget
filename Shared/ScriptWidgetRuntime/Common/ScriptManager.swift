@@ -973,7 +973,7 @@ final class ScriptManager: @unchecked Sendable {
     func duplicateScript(sourcePackageName: String) -> (Bool, String) {
         guard let sourcePath = getPackagePathFromPackageName(packageName: sourcePackageName),
               FileManager.default.fileExists(atPath: sourcePath.path) else { return (false, "Source not found") }
-        let suffix = " Remix"
+        let suffix = " Copy"
         var stem = String(sourcePackageName.prefix(80 - suffix.count))
         while (stem + suffix).utf8.count > 240 { stem.removeLast() }
         return installFreshPackage(source: ScriptWidgetPackage(path: sourcePath), preferredName: stem + suffix)

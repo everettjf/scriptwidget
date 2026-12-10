@@ -51,6 +51,17 @@ The app saves the values in the widget's own storage under the key `settings.v1`
 
 A `place` is chosen by city search on iPhone, iPad and Mac, and by name and coordinates on Android and in Web Studio. A `calendar` is chosen from the device's calendars once Calendar access is allowed on iPhone, iPad and Mac, and entered as a calendar ID elsewhere.
 
+## Edit Code and Duplicate
+
+At the bottom of the form, **Edit Code** makes a copy of the widget with the values now in the form and opens the copy in the editor. The original is not changed, so a widget from the Gallery keeps its updates while the copy is yours to change.
+
+**Duplicate** in the widget's menu (touch and hold on iPhone and iPad, right-click on Mac, the ⋮ menu on Android) does the same without opening the editor, carrying the saved values. Every platform makes the copy the same way:
+
+- It is named "<name> Copy", with a number added when that name is taken.
+- It gets a new package ID, so it no longer follows Gallery updates of the original.
+- Its storage starts empty apart from `settings.v1`; records, toggle states and other `$storage` keys of the original are not copied.
+- Changing either one later does not change the other.
+
 ## What settings do not do
 
 Settings are data. They do not grant permissions or network hosts: a `place` is the city the person picked, not location access, and a `calendar` setting needs the package's own `calendar` permission. Saved values are not sent anywhere and are not part of a package export.

@@ -373,14 +373,14 @@ class PackageStoreTest {
         File(library, "Widget/.DS_Store").writeText("junk")
 
         val copy = store.duplicate("Widget")
-        assertEquals("Widget Remix", copy.name)
-        assertEquals("Widget Remix", copy.manifestName)
+        assertEquals("Widget Copy", copy.name)
+        assertEquals("Widget Copy", copy.manifestName)
         assertNotEquals(original.manifestId, copy.manifestId)
         assertTrue(copy.manifestId!!.startsWith("local."))
         assertEquals(listOf("main.jsx", "src/", "src/a.js", "widget.json"), ZipFixtures.tree(copy.directory))
-        assertEquals(source, store.readFile("Widget Remix", "main.jsx").decodeToString())
+        assertEquals(source, store.readFile("Widget Copy", "main.jsx").decodeToString())
         assertEquals("Widget", store.list().first { it.name == "Widget" }.manifestName)
-        assertEquals("Widget Remix (1)", store.duplicate("Widget").name)
+        assertEquals("Widget Copy (1)", store.duplicate("Widget").name)
         assertEquals(emptyList<String>(), stagingTree())
     }
 
@@ -389,7 +389,7 @@ class PackageStoreTest {
         File(library, "Legacy").mkdirs()
         File(library, "Legacy/main.jsx").writeText(source)
         val copy = store.duplicate("Legacy")
-        assertEquals("Legacy Remix", copy.name)
+        assertEquals("Legacy Copy", copy.name)
         assertFalse(copy.hasManifest)
         assertEquals(listOf("main.jsx"), ZipFixtures.tree(copy.directory))
 
@@ -400,7 +400,7 @@ class PackageStoreTest {
         File(library, "Broken/widget.json").writeText("{bad")
         assertCode(PackageErrors.INVALID_MANIFEST) { store.duplicate("Broken") }
         assertCode(PackageErrors.PACKAGE_NOT_FOUND) { store.duplicate("Missing") }
-        assertEquals(listOf("Broken", "Legacy", "Legacy Remix"), names())
+        assertEquals(listOf("Broken", "Legacy", "Legacy Copy"), names())
         assertEquals(emptyList<String>(), stagingTree())
     }
 
