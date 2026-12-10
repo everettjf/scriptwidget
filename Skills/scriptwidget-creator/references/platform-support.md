@@ -5,7 +5,7 @@ What runs where. One Package 2.0 widget installs on every platform below; a feat
 | | iPhone and iPad | Mac | Android | Windows | Linux |
 | --- | --- | --- | --- | --- | --- |
 | Status | Released | Released | Released on GitHub Releases; Google Play closed test open to testers | Preview in the Microsoft Store and on GitHub Releases | Preview for Omarchy 4.5 on GitHub Releases |
-| System version | iOS 16 or later | macOS 26 or later | Android 13 or later | Windows 11 (21H2, build 22000) or later | Omarchy 4.5 (Arch Linux) |
+| System version | iOS / iPadOS 16 or later for the app, 18 or later for widgets | macOS 26 or later | Android 13 or later | Windows 11 (21H2, build 22000) or later | Omarchy 4.5 (Arch Linux) |
 | Widgets | WidgetKit | WidgetKit | App Widgets | Desktop widgets drawn by the app | Desktop widgets drawn by the app, shown by an Omarchy plugin |
 | JavaScript engine | JavaScriptCore | JavaScriptCore | QuickJS-NG | QuickJS-NG | QuickJS-NG |
 
@@ -43,8 +43,8 @@ What a script draws with. Android, Windows and Linux use one shared renderer, so
 | `<image>` | Yes | Yes | Yes | Yes | Yes |
 | `<icon>` and `systemName` images | Yes | Yes | Yes; SF Symbols are drawn with look-alike icons, and a name without one shows a placeholder | Yes; SF Symbols are drawn with look-alike icons, and a name without one shows a placeholder | Yes; SF Symbols are drawn with look-alike icons, and a name without one shows a placeholder |
 | `<date>` | Yes | Yes | `timer` and a `time` of now tick by themselves; `relative`, `offset` and `date` are redrawn at each refresh | A timer is redrawn every second and a clock time every minute | A timer is redrawn every second and a clock time every minute |
-| `<gif>` | Animated in the app's preview; in a widget the system decides and may hold one frame | The first frame | Up to 24 sampled frames | The first frame | Animated on the desktop, at most 60 frames |
-| The `animation` property (clock hands, swing) | Moves on the Home Screen: WidgetKit's clock-hand effect drives clock hands, custom intervals and swings. Reduce Motion and the Always On display show them at rest | Moves on the desktop: WidgetKit's clock-hand effect drives clock hands, custom intervals and swings. Reduce Motion shows them at rest; the app's previews show clock hands without moving | Standard clock hands are a system clock; swings play as up to 64 frames at no more than 20 a second, and custom intervals as rotated frames | The first frame | Moves on the desktop: clock hands follow the time, swings and custom intervals play at up to 20 frames a second; `render` and the previews show one frame |
+| `<gif>` | Animated in the app's preview; in a widget the system decides and may hold one frame | The first frame | Up to 24 sampled frames | Animated on the desktop with bounded sampled frames; previews and CLI render show one frame | Animated on the desktop, at most 60 frames |
+| The `animation` property (clock hands, swing) | Moves on the Home Screen: WidgetKit's clock-hand effect drives clock hands, custom intervals and swings. Reduce Motion and the Always On display show them at rest | Moves on the desktop: WidgetKit's clock-hand effect drives clock hands, custom intervals and swings. Reduce Motion shows them at rest; the app's previews show clock hands without moving | Standard clock hands are a system clock; swings play as up to 64 frames at no more than 20 a second, and custom intervals as rotated frames | Moves on the desktop: clock hands follow local or declared time zones; swing and custom intervals play at up to 20 frames a second. Previews and CLI render show one frame | Moves on the desktop: clock hands follow the time, swings and custom intervals play at up to 20 frames a second; `render` and the previews show one frame |
 | `<button>`, `<toggle>` | Yes, from iOS 17 | Yes, from macOS 14 | Yes | Yes | Yes |
 | `<link>` | Yes | Yes | Yes | `http`, `https` and `mailto` only | `http`, `https` and `mailto` only |
 | The `backgroundMaterial` property | Yes | Yes | The opaque `background` fallback | The opaque `background` fallback | The opaque `background` fallback |
@@ -58,6 +58,7 @@ What a script draws with. Android, Windows and Linux use one shared renderer, so
 | API | iPhone and iPad | Mac | Android | Windows | Linux |
 | --- | --- | --- | --- | --- | --- |
 | `$device`, `$system`, `$storage`, `$file`, `fetch`, `$http`, `$xml` | Yes | Yes | Yes | Yes | Yes |
+| `$settings` (Settings 1.0) | Yes | Yes | Yes | The declared defaults; the management window has no settings form yet | The declared defaults; the management window has no settings form yet |
 | `$dataSource` (Data Source Plugins) | Yes | Yes | Yes | Yes | Yes |
 | `$weather` | Yes | Yes | Yes | Yes | Yes |
 | `$calendar` | Yes | Yes | Yes, for calendars selected in the app | No | No |

@@ -55,12 +55,16 @@ The machine-readable contract is [`widget.schema.json`](https://github.com/evere
   contains an HTTPS `registrationURL` on a declared `networkDomains` host and a
   non-secret `channel`. ScriptWidget posts the WidgetKit token, package ID, and
   channel when the token changes; packages never receive the token in JSX.
+- `settings`: optional Settings 1.0 declarations (runtime 1.7): up to 24
+  settings of the types `toggle`, `choice`, `text`, `number`, `date`, `color`,
+  `place` and `calendar`. The app draws a form from them and scripts read the
+  values from `$settings`. See [Widget settings](https://github.com/everettjf/scriptwidget/blob/main/docs/settings-api.md).
 - `permissions`: declared capabilities: `network`, `location`, `health`, `calendar`, `reminders`, `remindersWrite`, `photos`, `services`, `storage`, or `files`.
 - `networkDomains`: lowercase host allowlist. It requires `network`; use exact hosts or a leading wildcard such as `*.example.com`.
 - `plugins`: optional Data Source Plugin identifiers. Every data-source request also requires `network` and a matching `networkDomains` entry.
 - Optional discovery fields: `description`, `category`, `tags`, `icon`, `preview`, `author`, and `license`.
 
-The Mac Studio Config panel edits and validates these values before saving. New blank projects get a manifest automatically; source, optional images and the manifest are prepared before atomic publication, so failed creation leaves no partial package. Saving an existing package rejects a present invalid manifest before changing its main file. Installing, remixing or editing a manifestless legacy template preserves its format and existing permission behavior; it does not invent an empty permission list. Remixing an existing Package 2.0 widget refreshes its manifest ID and name while preserving its declarations and resources. A legacy package containing `main.jsx` and optional `meta.json` is migrated when it is imported or exported.
+The Mac Studio Config panel edits and validates these values before saving. New blank projects get a manifest automatically; source, optional images and the manifest are prepared before atomic publication, so failed creation leaves no partial package. Saving an existing package rejects a present invalid manifest before changing its main file. Installing, remixing or editing a manifestless legacy template preserves its format and existing permission behavior; it does not invent an empty permission list. Duplicating an existing Package 2.0 widget (**Duplicate**, or **Edit Code** in its settings) refreshes its manifest ID and name while preserving its declarations and resources; see [Widget settings](https://github.com/everettjf/scriptwidget/blob/main/docs/settings-api.md#edit-code-and-duplicate). A legacy package containing `main.jsx` and optional `meta.json` is migrated when it is imported or exported.
 
 ## Reusable actions
 

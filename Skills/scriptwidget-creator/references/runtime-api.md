@@ -1,6 +1,6 @@
 # ScriptWidget Runtime API
 
-> Generated from Studio's static API metadata (schema v1, runtime 1.6). The native runtime switch is authoritative. Do not edit by hand.
+> Generated from Studio's static API metadata (schema v1, runtime 1.7). The native runtime switch is authoritative. Do not edit by hand.
 
 ## Which systems each component runs on
 
@@ -15,8 +15,8 @@ Every component below exists on iPhone, iPad, Mac, Android, Windows and Linux, a
 | `<image>` | Yes | Yes | Yes | Yes | Yes |
 | `<icon>` and `systemName` images | Yes | Yes | Yes; SF Symbols are drawn with look-alike icons, and a name without one shows a placeholder | Yes; SF Symbols are drawn with look-alike icons, and a name without one shows a placeholder | Yes; SF Symbols are drawn with look-alike icons, and a name without one shows a placeholder |
 | `<date>` | Yes | Yes | `timer` and a `time` of now tick by themselves; `relative`, `offset` and `date` are redrawn at each refresh | A timer is redrawn every second and a clock time every minute | A timer is redrawn every second and a clock time every minute |
-| `<gif>` | Animated in the app's preview; in a widget the system decides and may hold one frame | The first frame | Up to 24 sampled frames | The first frame | Animated on the desktop, at most 60 frames |
-| The `animation` property (clock hands, swing) | Moves on the Home Screen: WidgetKit's clock-hand effect drives clock hands, custom intervals and swings. Reduce Motion and the Always On display show them at rest | Moves on the desktop: WidgetKit's clock-hand effect drives clock hands, custom intervals and swings. Reduce Motion shows them at rest; the app's previews show clock hands without moving | Standard clock hands are a system clock; swings play as up to 64 frames at no more than 20 a second, and custom intervals as rotated frames | The first frame | Moves on the desktop: clock hands follow the time, swings and custom intervals play at up to 20 frames a second; `render` and the previews show one frame |
+| `<gif>` | Animated in the app's preview; in a widget the system decides and may hold one frame | The first frame | Up to 24 sampled frames | Animated on the desktop with bounded sampled frames; previews and CLI render show one frame | Animated on the desktop, at most 60 frames |
+| The `animation` property (clock hands, swing) | Moves on the Home Screen: WidgetKit's clock-hand effect drives clock hands, custom intervals and swings. Reduce Motion and the Always On display show them at rest | Moves on the desktop: WidgetKit's clock-hand effect drives clock hands, custom intervals and swings. Reduce Motion shows them at rest; the app's previews show clock hands without moving | Standard clock hands are a system clock; swings play as up to 64 frames at no more than 20 a second, and custom intervals as rotated frames | Moves on the desktop: clock hands follow local or declared time zones; swing and custom intervals play at up to 20 frames a second. Previews and CLI render show one frame | Moves on the desktop: clock hands follow the time, swings and custom intervals play at up to 20 frames a second; `render` and the previews show one frame |
 | `<button>`, `<toggle>` | Yes, from iOS 17 | Yes, from macOS 14 | Yes | Yes | Yes |
 | `<link>` | Yes | Yes | Yes | `http`, `https` and `mailto` only | `http`, `https` and `mailto` only |
 | The `backgroundMaterial` property | Yes | Yes | The opaque `background` fallback | The opaque `background` fallback | The opaque `background` fallback |
@@ -944,6 +944,7 @@ Interactive widget toggle. A declared actionID requires a package-relative stora
 - `$http.getResponse`: GET response metadata: {status, body, headers}. Headers are limited to content-type, cache-control, expires, last-modified, date and retry-after (lowercase; each at most 2048 UTF-8 bytes). Network permissions, public-host policy, redirects, body limits and timeline restrictions still apply. HTTP error statuses resolve; transport errors reject.
 - `importJS`: Import a package-relative JavaScript file.
 - `$dataSource.request`: Call a declared Data Source Plugin operation. Requires Package 2.0 plugins, network permission, and networkDomains declarations.
+- `$settings`: Read-only object with the values the user chose in the widget's settings form, one property per key declared in widget.json settings. A value that is missing or no longer fits its declaration reads as the declared default. Declaring settings requires minimumRuntimeVersion 1.7.
 - `$xml.parse`: Parse up to 256 KiB of XML into {name, attributes, text, children}. DTDs and external entities are rejected; depth and node limits apply.
 
 ## Environment values
