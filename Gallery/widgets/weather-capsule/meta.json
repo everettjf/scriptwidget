@@ -1,0 +1,12 @@
+{
+  "description": "The temperature as a liquid level on a panel that follows the sky. Pick the city and unit in Settings.",
+  "category": "weather",
+  "tags": [
+    "weather",
+    "temperature",
+    "capsule"
+  ],
+  "difficulty": "beginner",
+  "icon": "cloud.sun.fill",
+  "featured": true
+}

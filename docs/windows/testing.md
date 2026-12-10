@@ -347,3 +347,5 @@ Two things seen while doing this, neither changed:
 On 9 December 2026, the Liquid Capsule template passed the hosted x64 and ARM64 build and test jobs; the x64 job uploaded its reviewed render pictures (`windows-render-review`), which matched the other platforms. [Windows CI](https://github.com/everettjf/scriptwidget/actions/runs/48484804287). Not run on a Windows computer by hand.
 
 On 9 December 2026, Settings 1.0 was covered only by the hosted x64 and ARM64 build and test jobs of its pull request; the Windows app has no settings form yet and widgets use the declared defaults. Not run on a Windows computer.
+
+On 9 December 2026, the first ready-made widgets (Battery, Countdown, Timer and Weather Capsule) were added to the reviewed render list; they are covered only by the hosted jobs of their pull request. Not run on a Windows computer.

@@ -1,0 +1,64 @@
+{
+  "formatVersion": 2,
+  "id": "app.scriptwidget.template.timer-capsule",
+  "name": "Timer Capsule",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.7",
+  "entry": "main.jsx",
+  "supportedFamilies": [
+    "systemSmall",
+    "systemMedium"
+  ],
+  "permissions": [
+    "storage"
+  ],
+  "networkDomains": [],
+  "description": "A countdown timer in a capsule with Start and Reset buttons. Choose the length and label in Settings.",
+  "category": "productivity",
+  "tags": [
+    "timer",
+    "focus",
+    "capsule"
+  ],
+  "icon": "timer",
+  "preview": "preview.png",
+  "actions": [
+    {
+      "id": "start",
+      "title": "Start the timer",
+      "systemImage": "play.fill",
+      "function": "start"
+    },
+    {
+      "id": "reset",
+      "title": "Reset the timer",
+      "systemImage": "arrow.counterclockwise",
+      "function": "reset"
+    }
+  ],
+  "settings": [
+    {
+      "key": "minutes",
+      "type": "number",
+      "title": "Minutes",
+      "min": 1,
+      "max": 120,
+      "step": 1,
+      "default": 25
+    },
+    {
+      "key": "label",
+      "type": "text",
+      "title": "Label",
+      "maxLength": 24,
+      "default": "Focus"
+    },
+    {
+      "key": "color",
+      "type": "color",
+      "title": "Liquid color",
+      "default": "#FF9F0A"
+    }
+  ]
+}

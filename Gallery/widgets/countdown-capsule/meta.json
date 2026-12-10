@@ -1,0 +1,12 @@
+{
+  "description": "Days left until a date, as a capsule that fills up. Set the title, date and yearly repeat in Settings.",
+  "category": "time",
+  "tags": [
+    "countdown",
+    "date",
+    "capsule"
+  ],
+  "difficulty": "beginner",
+  "icon": "hourglass",
+  "featured": true
+}

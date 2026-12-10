@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T05:30:32.313Z",
+  "generatedAt": "2026-12-10T07:23:06.410Z",
   "items": [
     {
       "author": "ScriptWidget Community",
@@ -1175,6 +1175,182 @@
         "water",
         "hydration",
         "icloud"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "author": "ScriptWidget",
+      "featured": true,
+      "files": [
+        {
+          "bytes": 4721,
+          "path": "main.jsx",
+          "sha256": "be840d71aa7f1d6e55c330a4a7b414506bd374d6adc67901778e2a4f6eee2b26",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/battery-capsule/main.jsx"
+        },
+        {
+          "bytes": 283,
+          "path": "meta.json",
+          "sha256": "27afebfb086bddb74bac46b9e2071553d148a9fde55bb28cfb48cc904f291b7b",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/battery-capsule/meta.json"
+        },
+        {
+          "bytes": 48926,
+          "path": "preview.png",
+          "sha256": "f783a945e5ac42fb0c6857d32da5360a622ab725c07ab01f89f17b4dacb1ebb8",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/battery-capsule/preview.png"
+        },
+        {
+          "bytes": 1014,
+          "path": "widget.json",
+          "sha256": "14b8ca67f108982818d66b1f57cd5a35d412a449bb45d30251b62f17336cb9c2",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/battery-capsule/widget.json"
+        }
+      ],
+      "id": "app.scriptwidget.template.battery-capsule",
+      "kind": "widget",
+      "license": "MIT",
+      "minimumRuntimeVersion": "1.0",
+      "name": "Battery Capsule",
+      "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/battery-capsule",
+      "summary": "Requires Runtime API 1.7. The battery charge as a liquid level in a capsule. Pick the color and the low level in Settings.",
+      "symbol": "battery.75percent",
+      "tags": [
+        "battery",
+        "device",
+        "capsule"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "author": "ScriptWidget",
+      "featured": true,
+      "files": [
+        {
+          "bytes": 5199,
+          "path": "main.jsx",
+          "sha256": "657a31f1574822e59ebb861f89c02605ef80cb8efb44026021e0ae9a584deaa6",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/countdown-capsule/main.jsx"
+        },
+        {
+          "bytes": 279,
+          "path": "meta.json",
+          "sha256": "2e85f929b68c9c92bc761b9ae94fce851edc768a39a907c7a523335c24a33f0d",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/countdown-capsule/meta.json"
+        },
+        {
+          "bytes": 52986,
+          "path": "preview.png",
+          "sha256": "2ba0d9f7413b17c8d2fcf140b33a82b1e1f562cdbbc5e02eabd2e7a06f6ccd0f",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/countdown-capsule/preview.png"
+        },
+        {
+          "bytes": 1142,
+          "path": "widget.json",
+          "sha256": "6ea3b26334d5be1807966682dccc947fdf04eb51244e0336dc17f26c2ec5f7be",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/countdown-capsule/widget.json"
+        }
+      ],
+      "id": "app.scriptwidget.template.countdown-capsule",
+      "kind": "widget",
+      "license": "MIT",
+      "minimumRuntimeVersion": "1.0",
+      "name": "Countdown Capsule",
+      "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/countdown-capsule",
+      "summary": "Requires Runtime API 1.7. Days left until a date, as a capsule that fills up. Set the title, date and yearly repeat in Settings.",
+      "symbol": "hourglass",
+      "tags": [
+        "countdown",
+        "date",
+        "capsule"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "author": "ScriptWidget",
+      "featured": true,
+      "files": [
+        {
+          "bytes": 5739,
+          "path": "main.jsx",
+          "sha256": "6fe93a1987d01a38e1b4eab716f50a2756660a8ff10e5eef9e4470487972a371",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/timer-capsule/main.jsx"
+        },
+        {
+          "bytes": 279,
+          "path": "meta.json",
+          "sha256": "5f31a2ef7007d69759b4a18bf74cfa7d61ceb55b59b4615c68160f367dfb7039",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/timer-capsule/meta.json"
+        },
+        {
+          "bytes": 50991,
+          "path": "preview.png",
+          "sha256": "2cee1efa301b874cb0b18d8da66ef42d4a16c564301b11c1315f1837d02fe638",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/timer-capsule/preview.png"
+        },
+        {
+          "bytes": 1306,
+          "path": "widget.json",
+          "sha256": "69f3bc1d94ced62ef4da1b82a949d00ee4a2d9d40551d050c81e85d2c321af57",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/timer-capsule/widget.json"
+        }
+      ],
+      "id": "app.scriptwidget.template.timer-capsule",
+      "kind": "widget",
+      "license": "MIT",
+      "minimumRuntimeVersion": "1.0",
+      "name": "Timer Capsule",
+      "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/timer-capsule",
+      "summary": "Requires Runtime API 1.7. A countdown timer in a capsule with Start and Reset buttons. Choose the length and label in Settings.",
+      "symbol": "timer",
+      "tags": [
+        "timer",
+        "focus",
+        "capsule"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "author": "ScriptWidget",
+      "featured": true,
+      "files": [
+        {
+          "bytes": 7392,
+          "path": "main.jsx",
+          "sha256": "ddb8e917c4baa9beec7ae41134c27d46c2172dd1aaab55ca0af9f7bc89ff4d96",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/weather-capsule/main.jsx"
+        },
+        {
+          "bytes": 292,
+          "path": "meta.json",
+          "sha256": "a67bd6b07a876fb339f18137211ba0f36edbc8cfca32643086886962732dd46a",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/weather-capsule/meta.json"
+        },
+        {
+          "bytes": 22078,
+          "path": "preview.png",
+          "sha256": "45abe17e76643af7e5704fb8022d08077e9c684eef493f03f31a5566d50055ac",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/weather-capsule/preview.png"
+        },
+        {
+          "bytes": 1026,
+          "path": "widget.json",
+          "sha256": "bd56cc1d76d3b07eea64f55ad066899fd1a500d13dcbb682f506ac1197e5346e",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/weather-capsule/widget.json"
+        }
+      ],
+      "id": "app.scriptwidget.template.weather-capsule",
+      "kind": "widget",
+      "license": "MIT",
+      "minimumRuntimeVersion": "1.0",
+      "name": "Weather Capsule",
+      "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/weather-capsule",
+      "summary": "Requires Runtime API 1.7. The temperature as a liquid level on a panel that follows the sky. Pick the city and unit in Settings.",
+      "symbol": "cloud.sun.fill",
+      "tags": [
+        "weather",
+        "temperature",
+        "capsule"
       ],
       "version": "1.0.0"
     }
