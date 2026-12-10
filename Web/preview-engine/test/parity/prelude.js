@@ -55,8 +55,10 @@
     osVersionString: function () { return "Version 26.0"; },
     processorCount: function () { return 6; },
     activeProcessorCount: function () { return 6; },
-    // Like an iPhone: the CPU, network and audio measurements are not offered.
-    supports: function () { return false; }
+    // The CPU and network measurements are not offered, as on an iPhone; the
+    // audio output answers with the Web Studio sample.
+    supports: function (name) { return name === "audioOutput"; },
+    audioOutput: function () { return { name: "MacBook Pro Speakers", kind: "speaker", volume: 0.5, muted: false }; }
   };
   // Like an iPhone: accessory batteries cannot be read.
   $bluetooth = {

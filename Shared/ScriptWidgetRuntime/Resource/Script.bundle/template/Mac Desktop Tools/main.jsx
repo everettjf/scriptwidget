@@ -1,9 +1,10 @@
 // Open the native Mac tools. In a small widget, the parameter can choose a single tool:
-// launcher, system, music, translation, or appearance.
+// launcher, system, music, audio-output, translation, or appearance.
 const tools = [
   { id: "launcher", title: "Launcher", icon: "square.grid.2x2" },
   { id: "system", title: "System", icon: "cpu" },
   { id: "music", title: "Music", icon: "music.note" },
+  { id: "audio-output", title: "Output", icon: "speaker.wave.2" },
   { id: "translation", title: "Translate", icon: "translate" },
   { id: "appearance", title: "Appearance", icon: "sparkles" },
 ];
@@ -16,7 +17,7 @@ const accent = dark ? "#A7DDFF" : "#174E78";
 const destination = (tool) => "scriptwidget://desktop-tools/" + tool.id;
 const Tile = ({ tool }) => (
   <link url={destination(tool)}>
-    <vstack padding="6" spacing="5">
+    <vstack padding="4" spacing="4">
       <icon systemName={tool.icon} size="20" color={accent} />
       <text font="caption2" color={accent}>
         {tool.title}
@@ -48,11 +49,16 @@ if ($system.platform() !== "macos") {
       {small ? (
         <Tile tool={chosen} />
       ) : (
-        <hstack spacing="4">
-          {tools.map((tool) => (
-            <Tile tool={tool} />
+        // Two rows of three, so six labels fit side by side on the medium size.
+        <vstack spacing="2">
+          {[tools.slice(0, 3), tools.slice(3)].map((row) => (
+            <hstack spacing="10">
+              {row.map((tool) => (
+                <Tile tool={tool} />
+              ))}
+            </hstack>
           ))}
-        </hstack>
+        </vstack>
       )}
     </vstack>,
   );

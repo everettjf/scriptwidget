@@ -33,6 +33,9 @@ Notable user-visible changes are recorded here. ScriptWidget follows semantic ve
 
 - Add Desktop Tools with a picker-backed app and folder launcher, a live CPU and memory monitor with app rankings, local audio playback and player shortcuts, on-device translation, and an optional frosted window and floating pet.
 - Add Week Progress, Desk Vitals, Daily Focus Checklist, Daily Pause and Mac Desktop Tools templates.
+- Add an Audio Output page to Desktop Tools: list the outputs, switch the Mac's default output, and change its volume and mute state. Widgets reach it with `scriptwidget://desktop-tools/audio-output`; the Mac Desktop Tools template links to it.
+- Add the Audio Capsule template: the current output's volume as a liquid level, from `$system.audioOutput()` (runtime 1.10). On a Mac a tap opens the Audio Output page.
+- Fix Desktop Tools links from widgets, which opened another Studio window instead of the tool.
 
 ### Compatibility fixes
 

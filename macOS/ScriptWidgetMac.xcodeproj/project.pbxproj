@@ -323,6 +323,8 @@
 		AA2611240200000000000003 /* DesktopToolsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2611240100000000000003 /* DesktopToolsView.swift */; };
 		AA2611240200000000000004 /* DesktopAudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2611240100000000000004 /* DesktopAudioView.swift */; };
 		AA2611240200000000000005 /* DesktopTranslationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2611240100000000000005 /* DesktopTranslationView.swift */; };
+		AA2611240200000000000006 /* DesktopAudioOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2611240100000000000006 /* DesktopAudioOutput.swift */; };
+		AA2611240200000000000007 /* DesktopAudioOutputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2611240100000000000007 /* DesktopAudioOutputView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -572,6 +574,8 @@
 		AA2611240100000000000003 /* DesktopToolsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopToolsView.swift; sourceTree = "<group>"; };
 		AA2611240100000000000004 /* DesktopAudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopAudioView.swift; sourceTree = "<group>"; };
 		AA2611240100000000000005 /* DesktopTranslationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopTranslationView.swift; sourceTree = "<group>"; };
+		AA2611240100000000000006 /* DesktopAudioOutput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopAudioOutput.swift; sourceTree = "<group>"; };
+		AA2611240100000000000007 /* DesktopAudioOutputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopAudioOutputView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1237,6 +1241,8 @@
 				AA2611240100000000000003 /* DesktopToolsView.swift */,
 				AA2611240100000000000004 /* DesktopAudioView.swift */,
 				AA2611240100000000000005 /* DesktopTranslationView.swift */,
+				AA2611240100000000000006 /* DesktopAudioOutput.swift */,
+				AA2611240100000000000007 /* DesktopAudioOutputView.swift */,
 			);
 			path = Desktop;
 			sourceTree = "<group>";
@@ -1487,6 +1493,8 @@
 				AA2611240200000000000003 /* DesktopToolsView.swift in Sources */,
 				AA2611240200000000000004 /* DesktopAudioView.swift in Sources */,
 				AA2611240200000000000005 /* DesktopTranslationView.swift in Sources */,
+				AA2611240200000000000006 /* DesktopAudioOutput.swift in Sources */,
+				AA2611240200000000000007 /* DesktopAudioOutputView.swift in Sources */,
 				F29118132791053100B860B0 /* AppDelegate.swift in Sources */,
 				D1995CCE29536BB800D1BD94 /* ScriptWidgetElementTagLink.swift in Sources */,
 				D1995CE229536BB800D1BD94 /* ScriptWidgetElementTagGrid.swift in Sources */,

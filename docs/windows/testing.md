@@ -359,3 +359,5 @@ On 9 December 2026, runtime 1.8 `$system.cpuUsage()` and `$system.networkThrough
 On 10 December 2026, runtime 1.9 `$bluetooth`, which Windows reports as unsupported: `ScriptWidget.Core` and `ScriptWidget.Core.Tests`, including the new `BluetoothTests`, compiled on an Apple silicon Mac with `dotnet build -p:EnableWindowsTargeting=true -p:WindowsAppSDKSelfContained=false`. The tests were not run (they need Windows).
 
 On 10 December 2026, runtime 1.10 `$system.audioOutput()`, which Windows reports as unsupported: `ScriptWidget.Core` and `ScriptWidget.Core.Tests`, including the new `SystemMetricsTests.TheAudioOutputIsUnsupported` and `RuntimeVersionsCompareAsNumbers`, compiled on an Apple silicon Mac with `dotnet build -p:EnableWindowsTargeting=true -p:WindowsAppSDKSelfContained=false`. The tests were not run (they need Windows).
+
+On 10 December 2026, the Audio Capsule template was added to the reviewed render list. Nothing was built or run on Windows for it.
