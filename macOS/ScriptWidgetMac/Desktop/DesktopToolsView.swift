@@ -21,6 +21,7 @@ struct DesktopToolsView: View {
                 DesktopLauncherView().toolVisibility(navigation.destination == .launcher)
                 if navigation.destination == .system { DesktopSystemView() }
                 DesktopAudioView().toolVisibility(navigation.destination == .music)
+                if navigation.destination == .audioOutput { DesktopAudioOutputView() }
                 DesktopTranslationView().toolVisibility(navigation.destination == .translation)
                 if navigation.destination == .appearance { appearance }
             }

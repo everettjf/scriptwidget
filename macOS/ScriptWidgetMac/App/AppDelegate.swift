@@ -9,7 +9,9 @@ import Foundation
 import AppKit
 
 enum DesktopToolDestination: String, CaseIterable, Identifiable {
-    case launcher, system, music, translation, appearance
+    case launcher, system, music
+    case audioOutput = "audio-output"
+    case translation, appearance
 
     var id: Self { self }
 
@@ -18,6 +20,7 @@ enum DesktopToolDestination: String, CaseIterable, Identifiable {
         case .launcher: "Launcher"
         case .system: "System"
         case .music: "Music"
+        case .audioOutput: "Output"
         case .translation: "Translate"
         case .appearance: "Appearance"
         }

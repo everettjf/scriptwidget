@@ -1,4 +1,5 @@
 import AppKit
+import CoreAudio
 import Foundation
 
 // Isolate the app delegate from iCloud caching for this routing regression test.
@@ -51,10 +52,14 @@ MainActor.assumeIsolated {
         "scriptwidget://desktop-tools/unknown",
         "scriptwidget://desktop-tools/",
         "scriptwidget://name@desktop-tools/music",
-        "scriptwidget://desktop-tools:42/music"
+        "scriptwidget://desktop-tools:42/music",
+        "scriptwidget://desktop-tools/audioOutput",
+        "scriptwidget://desktop-tools/audio%2Doutput",
+        "scriptwidget://desktop-tools/audio-output?device=1"
     ].compactMap { URL(string: $0) }
     delegate.application(NSApplication.shared, open: malformedDesktopURLs + validDesktopURLs)
     precondition(desktopTools == DesktopToolDestination.allCases, "Only exact internal tool URLs can open the companion")
+    precondition(DesktopToolDestination(url: URL(string: "scriptwidget://desktop-tools/audio-output")!) == .audioOutput)
     precondition(failedReports == 1, "Internal URLs must never reach the external opener")
     precondition(delegate.applicationShouldTerminateAfterLastWindowClosed(NSApplication.shared))
     AppDelegate.hasFloatingPet = { true }
@@ -86,3 +91,26 @@ precondition(DesktopMediaCommand.shortcutURL(name: "bad\u{0000}name") == nil)
 precondition(DesktopMediaCommand.shortcutURL(name: String(repeating: "x", count: 201)) == nil)
 
 print("✓ Mac desktop routing, live CPU/memory/process reads, counter edge cases and encoded Shortcuts passed")
+
+// The Audio Output page reads the live CoreAudio state here; nothing is changed.
+let outputs = DesktopAudioHardware.outputDevices()
+precondition(outputs.count <= 64 && Set(outputs.map(\.id)).count == outputs.count)
+precondition(outputs.allSatisfy { !$0.name.isEmpty && $0.name.unicodeScalars.count <= 64 && ScriptWidgetSystemAudio.kinds.contains($0.kind) })
+if let defaultOutput = DesktopAudioHardware.defaultOutput() {
+    precondition(outputs.contains { $0.id == defaultOutput }, "The default output is one of the listed outputs")
+    let level = DesktopAudioHardware.level(of: defaultOutput)
+    precondition(level.volume.map { (0...1).contains($0) } ?? true)
+    precondition(level.volume != nil || !level.volumeSettable)
+    precondition(level.muted != nil || !level.muteSettable)
+}
+precondition(!DesktopAudioHardware.setVolume(0.5, of: AudioDeviceID(kAudioObjectUnknown)))
+precondition(!DesktopAudioHardware.setMuted(true, of: AudioDeviceID(kAudioObjectUnknown)))
+precondition(!DesktopAudioHardware.setDefaultOutput(AudioDeviceID(kAudioObjectUnknown)))
+let listeners = DesktopAudioListeners()
+precondition(listeners.add(AudioObjectID(kAudioObjectSystemObject), DesktopAudioHardware.address(kAudioHardwarePropertyDevices)) { _, _ in })
+precondition(!listeners.add(AudioObjectID(kAudioObjectUnknown), DesktopAudioHardware.address(kAudioHardwarePropertyDevices)) { _, _ in })
+precondition(!listeners.isEmpty && listeners.object == AudioObjectID(kAudioObjectSystemObject))
+listeners.removeAll()
+precondition(listeners.isEmpty && listeners.object == nil)
+
+print("✓ Mac audio output listing (\(outputs.count) outputs), unknown-device refusals and listener removal passed")

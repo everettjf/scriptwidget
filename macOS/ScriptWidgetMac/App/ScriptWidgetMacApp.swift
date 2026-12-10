@@ -57,6 +57,16 @@ struct ScriptWidgetMacApp: App {
                     }
                 }
                     .modifier(CalendarAccessPresentationModifier())
+                    // SwiftUI hands scriptwidget:// links to the scene, not to
+                    // AppDelegate.application(_:open:), so Desktop Tools links are
+                    // routed here too, and an open Studio window takes the link
+                    // instead of a new one opening for every widget tap.
+                    .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+                    .onOpenURL { url in
+                        if let destination = DesktopToolDestination(url: url) {
+                            AppDelegate.openDesktopTool(destination)
+                        }
+                    }
                     .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
                         .merge(with: NotificationCenter.default.publisher(for: .NSCalendarDayChanged))) { _ in
                         WidgetCenter.shared.reloadAllTimelines()
