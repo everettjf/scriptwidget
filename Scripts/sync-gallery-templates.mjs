@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 const curated = [
   ["Agenda Capsule", "agenda-capsule"],
   ["Battery Capsule", "battery-capsule"],
+  ["Bluetooth Capsule", "bluetooth-capsule"],
   ["Clock Capsule", "clock-capsule"],
   ["Countdown Capsule", "countdown-capsule"],
   ["Countdown", "countdown"],

@@ -807,3 +807,5 @@ swift Tools/ScriptWidgetPreview/Scripts/contact-sheets.swift Resource/WidgetDemo
 2026-12-10，运行时 1.10 的 `$system.audioOutput()`：在 Apple silicon Mac 上重建共用 JS 后跑 `cargo test --locked --workspace`，904 个通过、0 个失败、2 个忽略。新加的 `api_audio` 用假的 `wpctl` 测读取、类型、名称上限、音量、没有默认输出时的 `null`、没装 `wpctl` 时不列出和脚本调用；`supports_runtime` 和 Gallery 的 `supports` 加了 1.10 对 1.9 的数字比较测试。没有在 Omarchy 上读过真的输出设备。
 
 2026-12-10，System Capsule 1.1.0（有 CPU 和网络时显示这两项，液面可选 CPU）：在 Apple silicon Mac 上重建共用 JS 后跑 `cargo test --locked --workspace`，904 个通过、0 个失败。Gallery 安装测试的运行时改成 1.10，因为目录里有了需要 1.8 的小组件。没有在 Linux 机器上看真实读数。
+
+2026-12-10，Bluetooth Capsule：在 Apple silicon Mac 上重建共用 JS 后跑 `cargo test --locked --workspace`，904 个通过、0 个失败，加入 REVIEWED。测试环境里没有配件，画出来的是“Not available on this device.”。没有在 Linux 机器上读真实配件。

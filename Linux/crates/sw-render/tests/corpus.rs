@@ -41,6 +41,7 @@ const REVIEWED: &[&str] = &[
     "template/Animation Aquarium",
     "template/Animation Clock",
     "template/Battery Capsule",
+    "template/Bluetooth Capsule",
     "template/Clock Capsule",
     "template/Countdown Capsule",
     "template/Daily Agenda",

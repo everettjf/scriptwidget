@@ -58,4 +58,10 @@
     // Like an iPhone: the CPU, network and audio measurements are not offered.
     supports: function () { return false; }
   };
+  // Like an iPhone: accessory batteries cannot be read.
+  $bluetooth = {
+    isAvailable: function () { return false; },
+    authorizationStatus: function () { return "unavailable"; },
+    devices: function () { return Promise.reject(new Error("[unsupported_platform] $bluetooth.devices is not supported on this platform")); }
+  };
 })();

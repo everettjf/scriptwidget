@@ -1,0 +1,13 @@
+{
+  "description": "The battery of a mouse, keyboard or trackpad as a liquid level, with the others under it. Name an accessory and pick the color in Settings.",
+  "category": "system",
+  "tags": [
+    "bluetooth",
+    "battery",
+    "accessory",
+    "capsule"
+  ],
+  "difficulty": "beginner",
+  "icon": "keyboard",
+  "featured": true
+}

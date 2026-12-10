@@ -1,0 +1,37 @@
+{
+  "formatVersion": 2,
+  "id": "app.scriptwidget.template.bluetooth-capsule",
+  "name": "Bluetooth Capsule",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.9",
+  "entry": "main.jsx",
+  "supportedFamilies": ["systemSmall", "systemMedium"],
+  "permissions": ["bluetooth"],
+  "networkDomains": [],
+  "description": "The battery of a mouse, keyboard or trackpad as a liquid level, with the others under it.",
+  "category": "system",
+  "tags": ["bluetooth", "battery", "accessory", "capsule"],
+  "icon": "keyboard",
+  "preview": "preview.png",
+  "settings": [
+    {
+      "key": "accessory",
+      "type": "text",
+      "title": "Accessory (empty for the lowest)",
+      "maxLength": 64,
+      "placeholder": "Magic Mouse",
+      "default": ""
+    },
+    {
+      "key": "lowLevel",
+      "type": "number",
+      "title": "Low battery at (%)",
+      "min": 5,
+      "max": 50,
+      "step": 5,
+      "default": 20
+    },
+    { "key": "color", "type": "color", "title": "Liquid color", "default": "#5E5CE6" }
+  ]
+}
