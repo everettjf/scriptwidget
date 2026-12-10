@@ -10,6 +10,12 @@ name: iOS unsigned IPA
 #
 # The script always comes from the commit that runs this workflow, so tags made
 # before the script existed can be built with it.
+#
+# When the tag is the newest Apple release, the IPA is also copied, as
+# ScriptWidget-unsigned.ipa, to the prerelease `ios-unsigned-ipa`. Its address
+# never changes, so the website can link straight to the file:
+# https://github.com/everettjf/scriptwidget/releases/download/ios-unsigned-ipa/ScriptWidget-unsigned.ipa
+# That release is never marked Latest.
 on:
   workflow_dispatch:
     inputs:
@@ -86,3 +92,27 @@ jobs:
             sleep 60
           done
           gh release upload "$TAG" "$RUNNER_TEMP"/ipa/* --repo "$GITHUB_REPOSITORY" --clobber
+      - name: Refresh the fixed download
+        if: env.TAG != '' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STABLE: ios-unsigned-ipa
+        run: |
+          set -eu
+          newest=$(git -C tools ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/##' | sort -V | tail -1)
+          if [ "$TAG" != "$newest" ]; then
+            echo "$TAG is not the newest Apple release ($newest); the fixed download stays as it is."
+            exit 0
+          fi
+          stable="$RUNNER_TEMP/stable"
+          mkdir -p "$stable"
+          cp "$RUNNER_TEMP"/ipa/*.ipa "$stable/ScriptWidget-unsigned.ipa"
+          (cd "$stable" && shasum -a 256 ScriptWidget-unsigned.ipa > ScriptWidget-unsigned.ipa.sha256)
+          notes="The unsigned IPA of the newest ScriptWidget release for iPhone and iPad, now $TAG. It is replaced at each Apple release. How to sign and install it: https://github.com/everettjf/scriptwidget/blob/main/docs/unsigned-ipa.md"
+          if gh release view "$STABLE" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$STABLE" --repo "$GITHUB_REPOSITORY" --notes "$notes" --prerelease --latest=false
+          else
+            gh release create "$STABLE" --repo "$GITHUB_REPOSITORY" --target "$(git -C source rev-parse HEAD)" \
+              --title "ScriptWidget unsigned IPA for iPhone and iPad" --notes "$notes" --prerelease --latest=false
+          fi
+          gh release upload "$STABLE" "$stable"/* --repo "$GITHUB_REPOSITORY" --clobber
