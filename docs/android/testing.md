@@ -147,3 +147,5 @@ Not checked: a list in landscape, in a small or medium widget on the home screen
 - Timers use the system font and read `00:36` where iOS reads `0:36`.
 - Alarms and notifications are inexact and can be about ten minutes late.
 - `$maps.snapshot`, `$reminders`, `$home`, accessory families and the Dynamic Island are not available. Push-triggered refresh is on only in builds made with `Android/firebase.properties`; build 6 on Play internal testing was made without it and build 7 with it.
+
+On 9 December 2026, the Liquid Capsule template (the shared style of the ready-made widgets) was drawn by `RenderTest#corpusTreesRenderToBitmaps` on the Android 16 emulator (`SW_Release_API36`) on an Apple silicon Mac and matched the iPhone, Web, Windows and Linux pictures in [Widget themes](../widget-themes.md#liquid-capsule-style). No physical Android device was used.

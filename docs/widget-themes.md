@@ -46,3 +46,22 @@ The shared Theme controls and browser preview after a Midnight preset and accent
 ![Theme controls with persisted source and preview](images/theme-web-studio.png)
 
 The shared [Assets panel](studio-assets.md) inserts package images and original theme-aware shapes. Additional visual effects and final delivery checks remain tracked in the [capabilities plan](widget-capabilities-plan.md).
+
+## Liquid Capsule style
+
+The ready-made widgets in the Gallery share one look, built in the **Liquid Capsule** template: a dark panel, a capsule in the middle and a liquid level inside it with a wavy top, with a large number on the liquid. It uses only stacks, rectangles, ellipses, `clip="capsule"` and `$gradient`, so it needs no permission and every system draws it.
+
+![Liquid Capsule on iPhone, Web Studio, Android, Windows and Linux](images/liquid-capsule-platforms.png)
+
+How it is put together:
+
+- **Panel**: a linear `$gradient` from `#1D4450` (top leading) to `#0E1C22` (bottom trailing) on the root `zstack` with `frame="max"`.
+- **Rim and capsule**: a `zstack` 8 points larger than the capsule with the rim color `#2B4650`, holding the capsule `zstack` in `#0B1A20`. Both use `clip="capsule"`.
+- **Capsule sizes**: small 128 × 64, medium 240 × 72, large 260 × 120 points; the crest height is 10, 12 and 16.
+- **Liquid**: two layers, each a column with a `<spacer/>` on top so its content sits at the bottom. The front layer is the level color up to the level; the back layer is a lighter color a little higher and shifted by half a bump, which gives the surface depth.
+- **Crest**: a row of ellipses, each 2.4 times as wide as the crest height, with a spacing of -0.4 times the crest height, centered on the top edge of the liquid. A rectangle of the same color covers the lower half of each bump.
+- **Number**: a bold rounded `title` with a small `caption` unit beside it, in an `hstack` aligned to the bottom with the unit raised by `padding="bottom,5"`; a `caption2` label under it. Text is 18 points in from the leading edge.
+
+Use the template's `style` object and change only the colors for another meaning, for example green for a charged battery or blue for memory. Keep the text dark on light liquid and light on dark liquid.
+
+What differs by system: Android, Windows and Linux draw text in Inter, which is a little wider than the Apple system font. Accented and vibrant rendering modes on iPhone, iPad and Mac show the shapes in a single tint; the number stays readable because it is drawn on top.
