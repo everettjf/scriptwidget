@@ -18,6 +18,8 @@ ScriptWidget — это открытая платформа для создан�
 
 Приложение для Android (Android 13 и новее) доступно как [APK в GitHub Releases](https://github.com/everettjf/scriptwidget/releases?q=%22ScriptWidget+for+Android%22&expanded=true). В Google Play идёт закрытое тестирование: чтобы участвовать, вступите в [группу Atomsprout Testers](https://groups.google.com/g/atomsprout). См. [ScriptWidget для Android](docs/android/README.md).
 
+Для iPhone и iPad есть также [неподписанный IPA](https://github.com/everettjf/scriptwidget/releases/download/ios-unsigned-ipa/ScriptWidget-unsigned.ipa) последней версии, который можно подписать самостоятельно; см. [как его подписать](docs/unsigned-ipa.md).
+
 Версии для Windows и Linux — предварительные: [Windows](https://apps.microsoft.com/detail/9MVR97B9C938) требует Windows 11 (21H2, сборка 22000) или новее, см. [ScriptWidget для Windows](docs/windows/README.md); версия для Linux пока работает в [Omarchy](https://omarchy.org) 4.5, архивы лежат в [GitHub Releases](https://github.com/everettjf/scriptwidget/releases?q=%22ScriptWidget+for+Linux%22&expanded=true), см. [ScriptWidget для Linux](docs/linux/README.md). Обе запускают те же пакеты виджетов, но в них нет API данных устройства: здоровья, календаря, геопозиции, музыки и других.
 
 ### Снимки экрана на каждой платформе

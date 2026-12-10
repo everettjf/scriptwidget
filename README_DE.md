@@ -18,6 +18,8 @@ ScriptWidget ist eine Open-Source-Plattform unter der Apache 2.0-Lizenz zum Erst
 
 Die Android-App (ab Android 13) gibt es als [APK in den GitHub Releases](https://github.com/everettjf/scriptwidget/releases?q=%22ScriptWidget+for+Android%22&expanded=true). Bei Google Play läuft ein geschlossener Test: Wer teilnehmen möchte, tritt der [Gruppe Atomsprout Testers](https://groups.google.com/g/atomsprout) bei. Siehe [ScriptWidget für Android](docs/android/README.md).
 
+Für iPhone und iPad gibt es außerdem eine [unsignierte IPA](https://github.com/everettjf/scriptwidget/releases/download/ios-unsigned-ipa/ScriptWidget-unsigned.ipa) der neuesten Version zum Selbstsignieren, siehe [Anleitung](docs/unsigned-ipa.md).
+
 Die Versionen für Windows und Linux sind Vorschauversionen: [Windows](https://apps.microsoft.com/detail/9MVR97B9C938) benötigt Windows 11 (21H2, Build 22000) oder neuer, siehe [ScriptWidget für Windows](docs/windows/README.md); die Linux-Version läuft derzeit unter [Omarchy](https://omarchy.org) 4.5, die Archive liegen in den [GitHub Releases](https://github.com/everettjf/scriptwidget/releases?q=%22ScriptWidget+for+Linux%22&expanded=true), siehe [ScriptWidget für Linux](docs/linux/README.md). Beide führen dieselben Widget-Pakete aus, haben aber keine APIs für Gerätedaten wie Gesundheit, Kalender, Standort und Musik.
 
 ### Screenshots aller Plattformen
