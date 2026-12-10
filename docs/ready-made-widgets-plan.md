@@ -1,0 +1,131 @@
+# 开箱即用的小组件：计划
+
+更新日期：2026-12-09。状态：规划，尚未开工。
+
+目标：Gallery 里有一批好看、拿来就能放到桌面的小组件。用户在表单里打几个勾就能用，不碰代码；想改代码的人点一下 Fork，得到一份自己的副本。
+
+参考的是一组 Mac 桌面小组件的截图：深色圆角底板，中间一个胶囊，里面是液面或大号数字。我们按这种风格做自己的设计，不照搬那款产品的具体样式、图标或文案。
+
+## 现状
+
+- **样式**：运行时没有 path 图形，但有 `zstack`、`clip="capsule"`、`rect`、`ellipse`，可以拼出液面和波峰。还没有验证这种画法在 WidgetKit 和共用渲染器（Android、Windows、Linux）上效果是否一致。
+- **配置**：已经有原生配置表单（Countdown、Weather、Quick Launcher、Health Card 等），设置存在 `recordTemplate.config.v1`。但每个模板一种 kind，写死在 `ScriptWidgetRecordStore.swift` 的 `ScriptWidgetRecordKind` 里，目前有 14 种。每加一个可配置的小组件，Apple 和 Android 都要各写一份表单，扩不起来。
+- **Fork**：Mac 侧边栏有 "Remix (Duplicate)"，Android 有 "Duplicate"，iPhone 和 iPad 没有。
+- **数据**：`$system` 只给内存、磁盘、系统信息，不给整机 CPU 和网络流量；没有蓝牙设备电量和音频输出的 API。
+
+## 阶段一览
+
+| 阶段 | 内容 | 依赖 |
+| --- | --- | --- |
+| P0 | 胶囊和液面的视觉原型，五个平台截图对照 | 无 |
+| S1 | Settings 1.0：小组件在 `widget.json` 里声明设置项，各平台生成通用表单 | 无，可和 P0 并行 |
+| S2 | Fork：表单里的 "Edit Code"，iPhone 和 iPad 补上复制 | S1 |
+| P1 | 用现有 API 做 10 个开箱即用的小组件，全部用 Settings 1.0 | P0、S1 |
+| P2 | 新增只读宿主 API（CPU 和网络、蓝牙电量、音频输出）和对应小组件 | P1 的样式 |
+| P3 | 暂不做或延后的几项，记录原因 | — |
+
+## P0 视觉原型
+
+- [ ] 做一个原型包：胶囊、液面（`rect` 加一排相互重叠的 `ellipse` 当波峰）、大号数字加小号单位、深色底板。液面高度由一个 0～1 的数决定。
+- [ ] 在 iPhone 模拟器、Mac、Web Studio、Android、Windows 和 Linux 的命令行渲染上截图，看是否走样（字体宽度不同，Android、Windows、Linux 用 Inter）。
+- [ ] 把这套样式写进 [Widget themes](widget-themes.md)，作为后面所有小组件照抄的约定：颜色、圆角、留白、浅色和深色下的写法、accented 渲染模式下的退路。
+
+完成标准：五个平台截图放在一起，液面和波峰都画得出来，没有明显走样。
+
+## S1 Settings 1.0（声明式设置）
+
+在 `widget.json` 里加 `settings`，用来声明一组设置项：
+
+```json
+"settings": [
+  { "key": "city",    "type": "place",  "title": "City" },
+  { "key": "unit",    "type": "choice", "title": "Unit", "options": ["°C", "°F"], "default": "°C" },
+  { "key": "showSky", "type": "toggle", "title": "Animated sky", "default": true },
+  { "key": "accent",  "type": "color",  "title": "Accent", "default": "#4FA3FF" }
+]
+```
+
+脚本用新的全局对象 `$settings` 读取，例如 `$settings.unit`。没设置过的项返回 `default`。
+
+字段类型第一版只做这几种：`toggle`、`choice`、`text`、`number`、`date`、`color`、`place`（选城市，存名字和坐标）、`calendar`（选日历，存日历 ID）。另外支持 `preset`：包里附几套样式预设（如深色胶囊、浅色），用户在表单里选，不用改代码。
+
+契约和安全：
+
+- 加 `settings` 是 Package 2.0 的新增字段。旧版 App 遇到不认识的字段会拒绝加载，这符合"不认识就拒绝"，所以带 `settings` 的包要把 `minimumRuntimeVersion` 提到新的运行时版本。
+- 每一项都有边界：键名格式、标题和文本长度、选项个数、数字范围、整体大小（比照现有 4 KiB 的配置上限）。声明不合法就整个包校验失败。
+- 设置只是数据，不改变权限和 `networkDomains`。`place` 存的是用户选的城市，不等于定位权限；`calendar` 只在包已声明 `calendar` 权限时可用。
+- 存储沿用 `recordTemplate.config.v1` 这条路和现有的有冲突检查的写入，备份恢复用 Record Backup 1 新增一种通用的 `settings` kind。
+- 已有的 14 种 kind 先不动；新小组件一律用 Settings 1.0。以后再把 Countdown、Weather 这类纯配置的 kind 逐个迁过来，迁移要单独计划。
+
+工作项：
+
+- [ ] 设计稿：字段类型、边界、存储、备份、版本号，写进 [Package format](package-format.md)。
+- [ ] `widget.schema.json`、`WidgetPackageManifest` 和 validator，加确定性测试：合法、缺 `default`、未知类型、超长、重复键名、权限不匹配。
+- [ ] 运行时 `$settings`：Apple（JavaScriptCore）和共用 JS（`Web/preview-engine`，Android、Windows、Linux 共用），加执行测试。
+- [ ] Web Studio：按声明生成表单，预览时可以改设置。
+- [ ] iPhone、iPad、Mac 的通用 SwiftUI 表单。
+- [ ] Android 的通用 Compose 表单。
+- [ ] Windows 和 Linux 的管理窗口晚一点接入；在那之前这两个平台用默认值运行，并在 [Platform support](platform-support.md) 里写明。
+- [ ] 编辑器补全 `scriptWidgetAPI.js`、`platformSupport.js`，跑 `npm run docs` 和 `npm run release`。
+
+## S2 Fork
+
+- [ ] 每个设置表单底部放 "Edit Code"：复制一份到"我的小组件"，打开编辑器。
+- [ ] 复制品是新的身份，不再跟 Gallery 更新；当前设置一起带过去；不继承原安装的动作身份和存储（和现有的重装规则一致）。
+- [ ] iPhone 和 iPad 补上复制功能；Mac 的 "Remix (Duplicate)" 和 Android 的 "Duplicate" 改成同一套行为和名字。
+- [ ] 测试：复制后改代码不影响原件，原件更新不影响复制品，设置正确带过去。
+
+## P1 用现有 API 做的 10 个小组件
+
+全部是 Gallery 1.0 包，放在 `Gallery/widgets/` 下，用 P0 的样式和 S1 的设置项，权限只声明实际用到的，没有网络时也能显示合理的内容。
+
+| 小组件 | 用到的 API | 设置项示例 | 可参考的现有模板 |
+| --- | --- | --- | --- |
+| Weather（随天气变化的天空） | `$weather` | 城市、单位、动画天空 | Weather Glance、Weather Display |
+| Battery（液面） | `$device.battery` | 颜色、低电量阈值 | Battery & Brightness、Gauge Battery |
+| Timer（倒计时、秒表、计圈） | `<date style="timer">`、按钮写 `$storage` | 默认时长、模式 | Pomodoro Focus |
+| Countdown（每年重复） | `$storage` | 标题、日期、每年重复、图标 | Countdown、Birthday Countdown |
+| Calendar（日历图标样式和本周） | `$calendar` | 选日历、一周从哪天开始 | Month Calendar |
+| Events "Now"（带入会按钮） | `$calendar`，从事件的链接或备注取会议地址 | 选日历、显示几条 | Meeting Countdown |
+| Clock（含其他城市） | `<date style="time">` | 城市列表、12/24 小时 | World Clock Faces |
+| Shortcuts（三个按钮） | `shortcuts://run-shortcut` 链接 | 三个快捷指令名、图标 | Quick Launcher |
+| Quick notes（便签） | `$storage`；内容在 App 里写，小组件显示 | 便签文字、颜色 | — |
+| System（内存和磁盘） | `$system.memory`、`$device.freeDiskSpace` | 显示哪几项 | Storage Ring、System Insights |
+
+分三批做：
+
+1. Weather、Battery、Timer、Countdown：最能体现液面和胶囊风格。
+2. Calendar、Events、Clock、Shortcuts。
+3. Quick notes、System。
+
+每个包的完成标准：
+
+- [ ] validator 通过，Gallery 索引里的字节数和 SHA-256 更新。
+- [ ] Web Studio 预览，所有声明的尺寸都截图。
+- [ ] iPhone 模拟器和 Mac 上截图；Android、Windows、Linux 渲染一遍。
+- [ ] 按 Prettier 格式化，注释写给第一次接触 ScriptWidget 的人。
+- [ ] Mac 上 `$device.battery` 和 iOS 上计圈按钮这类依赖设备的部分，在真机上验证过才算完成。
+
+## P2 新增只读宿主 API
+
+每个 API 单独一个 PR，运行时升一个小版本，同步编辑器补全、[Platform support](platform-support.md)、API 文档和执行测试。平台没有对应能力时 `isAvailable()` 返回 `false`，调用返回 `[unsupported_platform]`。
+
+- [ ] **CPU 和网络**：`$system.cpuUsage()`、网络吞吐。Mac、Windows、Linux 能实现；iPhone、iPad、Android 如实返回不可用。做好后把 System 小组件补全成 CPU、内存、网络、磁盘四项液面。
+- [ ] **蓝牙设备电量**：AirPods 左右耳和充电盒、鼠标、键盘、触控板。Mac 用 IOKit，Android 用蓝牙电量；需要一个新的包权限声明，只返回名称、类型、电量，不返回地址。
+- [ ] **音频输出**：当前输出设备和音量，只读。切换设备和静音走 Mac 宿主的 Desktop Tools 页面（比照现有的 `scriptwidget://desktop-tools/...`），不让小组件直接改系统设置。
+
+## P3 暂不做或延后
+
+| 小组件 | 原因 | 退一步的做法 |
+| --- | --- | --- |
+| File shelf | WidgetKit 不支持往小组件上拖放文件 | 不做 |
+| Calculator & converter | 小组件里不能输入 | 显示 App 里的计算历史和汇率；已有 Currency Pulse |
+| Quick controls（防休眠、深色模式、隐藏文件、锁屏、屏保） | 沙盒里的小组件不能改系统设置，有几项 App Store 沙盒里也做不到 | 按钮跳到 Mac 宿主页面，只做沙盒允许的几项 |
+| App collections | 拿不到其他 App 的图标，打开 App 受限 | SF Symbols 加 URL scheme 的简化版 |
+| AI usage（Claude 用量和花费） | 需要 Anthropic 管理员 API 凭据；按安全约定，导入的小组件不能接触密钥 | 先设计用户自己持有的凭据能力（走 `$services`），之后再做 |
+
+## 验证
+
+- 每批跑 `./Scripts/release-readiness.sh`。
+- 改到 `Web/preview-engine` 或共用 JS 时，还要跑 Android、Windows、Linux 的测试，并分别记在 [Android 测试记录](android/testing.md)、[Windows 测试记录](windows/testing.md)、[Linux 测试记录](linux/testing.md)。
+- 截图在模拟器上拍的就写模拟器，没有在真机上做的不写成已验证。

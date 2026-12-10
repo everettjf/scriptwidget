@@ -36,6 +36,7 @@ Build widgets for iPhone, iPad, Mac, Android, Windows and Linux with JavaScript 
 ## Build and ship
 
 - [Widget delivery plan](widget-capabilities-plan.md) — complete authoring quality and release acceptance (A+B); service expansion and long-term tracks are canceled.
+- [Ready-made widgets plan](ready-made-widgets-plan.md) — Gallery widgets that work after a few checkboxes, declarative Settings 1.0, Fork, and new read-only host APIs (Chinese).
 - [Widget delivery status](widget-capabilities-status.md) and [TODO](widget-capabilities-todo.md) — implemented scope, authoring work and release acceptance; [original capability plan](widget-capabilities-plan-history.md) is historical reference.
 - [Runtime API contract](scriptwidget-runtime-api.md) — versioning and compatibility policy.
 - [Connected Services API](services-api.md) — authenticated GitHub profiles, per-widget access and editable Web mocks.
