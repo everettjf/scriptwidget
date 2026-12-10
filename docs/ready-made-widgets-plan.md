@@ -1,6 +1,6 @@
 # 开箱即用的小组件：计划
 
-更新日期：2026-12-09。状态：P0、S1、S2 完成，其余未开工。
+更新日期：2026-12-09。状态：P0、S1、S2 完成；P1 第一批完成，第二、三批未开工。
 
 目标：Gallery 里有一批好看、拿来就能放到桌面的小组件。用户在表单里打几个勾就能用，不碰代码；想改代码的人点一下 Fork，得到一份自己的副本。
 
@@ -107,6 +107,8 @@
 1. Weather、Battery、Timer、Countdown：最能体现液面和胶囊风格。
 2. Calendar、Events、Clock、Shortcuts。
 3. Quick notes、System。
+
+第一批结果：内置模板和 Gallery 包 **Battery Capsule**、**Countdown Capsule**、**Timer Capsule**、**Weather Capsule**（`Gallery/widgets/*-capsule`），都要求运行时 1.7，支持小号和中号。数字放在半透明的深色小底板上，液面高低都看得清（写进了 [Widget themes](widget-themes.md#liquid-capsule-style)）。Weather 的 `place` 没有默认值，第一次要在设置里选城市；Timer 到点后系统的计时文字会继续走，直到下一次刷新才显示 Done。还没做到的：Mac 上的电量和 iPhone 上的 Start/Reset 按钮没有在真机上试过，Countdown 和 Timer 在原生对照里按"依赖时间"跳过，只有 Web 和 Android 的图。
 
 每个包的完成标准：
 

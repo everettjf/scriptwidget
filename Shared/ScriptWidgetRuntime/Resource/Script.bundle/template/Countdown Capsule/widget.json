@@ -1,0 +1,56 @@
+{
+  "formatVersion": 2,
+  "id": "app.scriptwidget.template.countdown-capsule",
+  "name": "Countdown Capsule",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.7",
+  "timeline": {
+    "dailyTimes": [
+      "00:00"
+    ]
+  },
+  "entry": "main.jsx",
+  "supportedFamilies": [
+    "systemSmall",
+    "systemMedium"
+  ],
+  "permissions": [],
+  "networkDomains": [],
+  "description": "Days left until a date, as a capsule that fills up. Set the title, date and yearly repeat in Settings.",
+  "category": "time",
+  "tags": [
+    "countdown",
+    "date",
+    "capsule"
+  ],
+  "icon": "hourglass",
+  "preview": "preview.png",
+  "settings": [
+    {
+      "key": "title",
+      "type": "text",
+      "title": "Title",
+      "maxLength": 40,
+      "default": "Holidays"
+    },
+    {
+      "key": "date",
+      "type": "date",
+      "title": "Date",
+      "default": "2026-12-25"
+    },
+    {
+      "key": "yearly",
+      "type": "toggle",
+      "title": "Repeat every year",
+      "default": true
+    },
+    {
+      "key": "color",
+      "type": "color",
+      "title": "Liquid color",
+      "default": "#F5B92E"
+    }
+  ]
+}

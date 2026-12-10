@@ -5,7 +5,9 @@ import { createHash } from "node:crypto";
 
 // Explicit curator list: discovering a new template never publishes it automatically.
 const curated = [
+  ["Battery Capsule", "battery-capsule"],
   ["Countdown", "countdown"],
+  ["Countdown Capsule", "countdown-capsule"],
   ["GitHub Repo Stats", "github-repo-stats"],
   ["GitHub Profile", "github-profile"],
   ["Habit Heatmap", "habit-heatmap"],
@@ -26,7 +28,9 @@ const curated = [
   ["Plant Care", "plant-care"],
   ["Pocket Pet", "pocket-pet"],
   ["Quick Launcher", "quick-launcher"],
+  ["Timer Capsule", "timer-capsule"],
   ["Wallpaper Match", "wallpaper-match"],
+  ["Weather Capsule", "weather-capsule"],
   ["Weather Now (MET Norway)", "weather-now"],
 ];
 const root = fileURLToPath(new URL("../", import.meta.url));

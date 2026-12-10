@@ -64,4 +64,6 @@ How it is put together:
 
 Use the template's `style` object and change only the colors for another meaning, for example green for a charged battery or blue for memory. Keep the text dark on light liquid and light on dark liquid.
 
+When the level changes, the number can sit across the edge of the liquid, half on the liquid and half on the empty capsule, where neither dark nor light text reads well. The ready-made widgets (Battery Capsule, Countdown Capsule, Timer Capsule and Weather Capsule) therefore put the number and its label on a small chip: a `vstack` with `padding="6"`, `corner="10"` and the translucent background `#B30B1A20` (an ARGB color), with light text `#F4F1E8`, 12 points in from the leading edge. It reads at any level.
+
 What differs by system: Android, Windows and Linux draw text in Inter, which is a little wider than the Apple system font. Accented and vibrant rendering modes on iPhone, iPad and Mac show the shapes in a single tint; the number stays readable because it is drawn on top.

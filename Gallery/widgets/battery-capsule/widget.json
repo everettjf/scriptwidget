@@ -1,0 +1,47 @@
+{
+  "formatVersion": 2,
+  "id": "app.scriptwidget.template.battery-capsule",
+  "name": "Battery Capsule",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.7",
+  "entry": "main.jsx",
+  "supportedFamilies": [
+    "systemSmall",
+    "systemMedium"
+  ],
+  "permissions": [],
+  "networkDomains": [],
+  "description": "The battery charge as a liquid level in a capsule. Pick the color and the low level in Settings.",
+  "category": "system",
+  "tags": [
+    "battery",
+    "device",
+    "capsule"
+  ],
+  "icon": "battery.75percent",
+  "preview": "preview.png",
+  "settings": [
+    {
+      "key": "color",
+      "type": "color",
+      "title": "Liquid color",
+      "default": "#34C759"
+    },
+    {
+      "key": "lowLevel",
+      "type": "number",
+      "title": "Low battery at (%)",
+      "min": 5,
+      "max": 50,
+      "step": 5,
+      "default": 20
+    },
+    {
+      "key": "showState",
+      "type": "toggle",
+      "title": "Show charging state",
+      "default": true
+    }
+  ]
+}

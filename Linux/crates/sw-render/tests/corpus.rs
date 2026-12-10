@@ -39,6 +39,8 @@ const REVIEWED: &[&str] = &[
     "template/Activity Rings",
     "template/Animation Aquarium",
     "template/Animation Clock",
+    "template/Battery Capsule",
+    "template/Countdown Capsule",
     "template/Daily Agenda",
     "template/Image Basic Usage",
     "template/Liquid Capsule",
@@ -51,6 +53,8 @@ const REVIEWED: &[&str] = &[
     "template/Shape",
     "template/System Status Panel",
     "template/Text Year Days Left",
+    "template/Timer Capsule",
+    "template/Weather Capsule",
     "template/Weather Glance",
     "template/World Clock Faces",
 ];

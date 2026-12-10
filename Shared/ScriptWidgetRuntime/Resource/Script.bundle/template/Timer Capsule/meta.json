@@ -1,0 +1,12 @@
+{
+  "description": "A countdown timer in a capsule with Start and Reset buttons. Choose the length and label in Settings.",
+  "category": "productivity",
+  "tags": [
+    "timer",
+    "focus",
+    "capsule"
+  ],
+  "difficulty": "beginner",
+  "icon": "timer",
+  "featured": true
+}

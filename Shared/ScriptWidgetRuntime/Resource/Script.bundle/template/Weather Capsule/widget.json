@@ -1,0 +1,52 @@
+{
+  "formatVersion": 2,
+  "id": "app.scriptwidget.template.weather-capsule",
+  "name": "Weather Capsule",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.7",
+  "entry": "main.jsx",
+  "supportedFamilies": [
+    "systemSmall",
+    "systemMedium"
+  ],
+  "permissions": [
+    "weather",
+    "network"
+  ],
+  "networkDomains": [
+    "api.met.no"
+  ],
+  "description": "The temperature as a liquid level on a panel that follows the sky. Pick the city and unit in Settings.",
+  "category": "weather",
+  "tags": [
+    "weather",
+    "temperature",
+    "capsule"
+  ],
+  "icon": "cloud.sun.fill",
+  "preview": "preview.png",
+  "settings": [
+    {
+      "key": "city",
+      "type": "place",
+      "title": "City"
+    },
+    {
+      "key": "unit",
+      "type": "choice",
+      "title": "Unit",
+      "options": [
+        {
+          "value": "c",
+          "title": "Celsius"
+        },
+        {
+          "value": "f",
+          "title": "Fahrenheit"
+        }
+      ],
+      "default": "c"
+    }
+  ]
+}

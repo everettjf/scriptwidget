@@ -1,0 +1,12 @@
+{
+  "description": "The battery charge as a liquid level in a capsule. Pick the color and the low level in Settings.",
+  "category": "system",
+  "tags": [
+    "battery",
+    "device",
+    "capsule"
+  ],
+  "difficulty": "beginner",
+  "icon": "battery.75percent",
+  "featured": true
+}
