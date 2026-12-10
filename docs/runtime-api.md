@@ -1,8 +1,10 @@
-# ScriptWidget runtime API 1.9
+# ScriptWidget runtime API 1.10
 
 The public JavaScript/JSX host contract is versioned independently from the app. Scripts can read `$runtime.apiVersion` and must feature-detect optional device capabilities.
 
 ## Global API
+
+Version 1.10 adds [`$system.audioOutput()`](audio-api.md): the current audio output device as `{ name, kind, volume, muted }`, or `null` when there is none, read-only and without a permission. Device identifiers and addresses are never returned. The Mac reads CoreAudio's default output device, iPhone and iPad the current audio route (`muted` is always `null` there), Android the device media plays on, Linux PipeWire's default sink through `wpctl`; Windows throws `[unsupported_platform]`. `$system.supports("audioOutput")` tells a script whether it can call it. Runtime versions compare as numbers: 1.10 is newer than 1.9, so a widget that calls it should declare `minimumRuntimeVersion` 1.10.
 
 Version 1.9 adds the read-only [`$bluetooth`](bluetooth-api.md) namespace and the `bluetooth` package permission: `devices()` returns the battery levels of connected accessories (name, kind, level and charging, never an address). The Mac reads Apple keyboards, mice and trackpads, Android reads external input devices, Linux reads `/sys/class/power_supply`; iPhone, iPad and Windows answer `[unsupported_platform]`.
 
@@ -29,6 +31,7 @@ A widget package installs on every system, but not every API has something behin
 | --- | --- | --- | --- | --- | --- |
 | `$device`, `$system`, `$storage`, `$file`, `fetch`, `$http`, `$xml` | Yes | Yes | Yes | Yes | Yes |
 | `$system.cpuUsage()`, `$system.networkThroughput()` (runtime 1.8) | No | Yes | No | Yes | Yes |
+| `$system.audioOutput()` (runtime 1.10) | The current route and its volume; mute state unknown | Yes | The device media plays on and the media volume | No | PipeWire's default sink, through wpctl |
 | `$settings` (Settings 1.0) | Yes | Yes | Yes | The declared defaults; the management window has no settings form yet | The declared defaults; the management window has no settings form yet |
 | `$dataSource` (Data Source Plugins) | Yes | Yes | Yes | Yes | Yes |
 | `$weather` | Yes | Yes | Yes | Yes | Yes |

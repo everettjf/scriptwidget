@@ -14,6 +14,7 @@ Existing data-method return formats are unchanged. Present manifests now undergo
 | --- | --- | --- | --- | --- | --- |
 | `$device`, `$system`, `$storage`, `$file`, `fetch`, `$http`, `$xml` | Yes | Yes | Yes | Yes | Yes |
 | `$system.cpuUsage()`, `$system.networkThroughput()` (runtime 1.8) | No | Yes | No | Yes | Yes |
+| `$system.audioOutput()` (runtime 1.10) | The current route and its volume; mute state unknown | Yes | The device media plays on and the media volume | No | PipeWire's default sink, through wpctl |
 | `$settings` (Settings 1.0) | Yes | Yes | Yes | The declared defaults; the management window has no settings form yet | The declared defaults; the management window has no settings form yet |
 | `$dataSource` (Data Source Plugins) | Yes | Yes | Yes | Yes | Yes |
 | `$weather` | Yes | Yes | Yes | Yes | Yes |
@@ -75,6 +76,7 @@ Existing data-method return formats are unchanged. Present manifests now undergo
 | `$system.cpuUsage()` | 1.8 | macos | Synchronous | none | read |
 | `$system.networkThroughput()` | 1.8 | macos | Synchronous | none | read |
 | `$system.supports(name)` | 1.8 | ios, macos | Synchronous | none | availability |
+| `$system.audioOutput()` | 1.10 | ios, macos | Synchronous | none | read |
 | `$photos.isAvailable()` | 1.4 | ios, macos | Synchronous | photosRead | availability |
 | `$photos.authorizationStatus()` | 1.4 | ios, macos | Synchronous | photosRead | availability |
 | `$photos.requestAuthorization()` | 1.4 | ios, macos | Promise | photosRead | authorization |
@@ -343,7 +345,7 @@ Default editable preview sample:
 
 ## system
 
-System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only.
+System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only. Runtime 1.10 audioOutput() reads the current output device and its volume.
 
 **Runs on:** iPhone and iPad, Mac, Android, Windows, Linux.
 
@@ -541,6 +543,23 @@ Default editable preview sample:
 
 ```json
 true
+```
+
+### `$system.audioOutput`
+
+Runtime 1.10. The current audio output device, read-only, no permission: {name, kind, volume, muted}, or null when there is no output device. name is at most 64 characters; kind is speaker, headphones, bluetooth, usb, hdmi, airplay or other; volume is 0 to 1, or null when the device has no volume the system reports; muted is true, false or null when unknown (always null on iPhone and iPad). Device identifiers and addresses are never returned. The Mac reads the default output device (CoreAudio); iPhone and iPad the current audio route without activating a session; Android the device media plays on and the media volume; Linux PipeWire's default sink through wpctl. Windows throws [unsupported_platform]: check $system.supports("audioOutput") first. To switch the device or mute, link to the system's own controls; a widget cannot change them. Values are read when the entry is built, also for future timeline entries.
+
+**Runs on:** iPhone and iPad (The current route and its volume; mute state unknown), Mac, Android (The device media plays on and the media volume), Linux (PipeWire's default sink, through wpctl). **Not on:** Windows.
+
+Default editable preview sample:
+
+```json
+{
+  "name": "MacBook Pro Speakers",
+  "kind": "speaker",
+  "volume": 0.5,
+  "muted": false
+}
 ```
 
 ## photos

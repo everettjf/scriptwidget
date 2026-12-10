@@ -59,6 +59,7 @@ What a script draws with. Android, Windows and Linux use one shared renderer, so
 | --- | --- | --- | --- | --- | --- |
 | `$device`, `$system`, `$storage`, `$file`, `fetch`, `$http`, `$xml` | Yes | Yes | Yes | Yes | Yes |
 | `$system.cpuUsage()`, `$system.networkThroughput()` (runtime 1.8) | No | Yes | No | Yes | Yes |
+| `$system.audioOutput()` (runtime 1.10) | The current route and its volume; mute state unknown | Yes | The device media plays on and the media volume | No | PipeWire's default sink, through wpctl |
 | `$settings` (Settings 1.0) | Yes | Yes | Yes | The declared defaults; the management window has no settings form yet | The declared defaults; the management window has no settings form yet |
 | `$dataSource` (Data Source Plugins) | Yes | Yes | Yes | Yes | Yes |
 | `$weather` | Yes | Yes | Yes | Yes | Yes |

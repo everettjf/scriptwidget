@@ -593,6 +593,9 @@ export function scriptWidgetKernel(global, host, configJSON) {
       // A mock with an error (such as [unsupported_platform]) previews a system without them.
       cpuUsage: constant(system.cpuUsage ?? 0.32),
       networkThroughput: constant(system.networkThroughput ?? { receivedBytesPerSecond: 1250000, sentBytesPerSecond: 240000 }),
+      // Runtime 1.10. A sample output device, never this computer's; the
+      // check below rejects a mock without the documented shape.
+      audioOutput: constant(system.audioOutput !== undefined ? system.audioOutput : { name: "MacBook Pro Speakers", kind: "speaker", volume: 0.5, muted: false }),
       supports: () => false,
     },
     $reminders: {
@@ -777,11 +780,27 @@ export function scriptWidgetKernel(global, host, configJSON) {
         : () => { if (hasError) throw new Error(nativeString(mock.error)); return unbridge(bridgeValue(mock.value, 0)); };
     }
   }
+  // Runtime 1.10 `$system.audioOutput()`: null (no output device) or exactly
+  // {name, kind, volume, muted}. A device identifier is never part of a reply.
+  const audioOutputValue = apis.$system.audioOutput;
+  apis.$system.audioOutput = () => {
+    const value = audioOutputValue();
+    if (value === null) return null;
+    const exact = value !== null && typeof value === "object" && !ArrayIsArray(value) && ObjectKeys(value).length === 4 &&
+      ["name", "kind", "volume", "muted"].every(key => Object.prototype.hasOwnProperty.call(value, key));
+    if (!exact || typeof value.name !== "string" || value.name.length === 0 || [...value.name].length > 64 || /[\p{Cc}\p{Cf}]/u.test(value.name) ||
+        !["speaker", "headphones", "bluetooth", "usb", "hdmi", "airplay", "other"].includes(value.kind) ||
+        !(value.volume === null || (typeof value.volume === "number" && Number.isFinite(value.volume) && value.volume >= 0 && value.volume <= 1)) ||
+        !(value.muted === null || typeof value.muted === "boolean")) {
+      throw new Error("[mock_invalid] Invalid audio output sample");
+    }
+    return value;
+  };
   // `$system.supports(name)` answers for the measurements as they are now,
   // mocked or not; an unknown name is never supported.
   apis.$system.supports = (name) => {
     const key = nativeString(name);
-    if (key !== "cpuUsage" && key !== "networkThroughput") return false;
+    if (key !== "cpuUsage" && key !== "networkThroughput" && key !== "audioOutput") return false;
     try { apis.$system[key](); return true; } catch { return false; }
   };
   // Apply policy after fixture replacement: mocks cannot grant package access.

@@ -1,6 +1,6 @@
 # 开箱即用的小组件：计划
 
-更新日期：2026-12-09。状态：P0、S1、S2 完成；P1 三批都完成；P2 完成 CPU 和网络（运行时 1.8）、蓝牙电量（运行时 1.9）。
+更新日期：2026-12-10。状态：P0、S1、S2 完成；P1 三批都完成；P2 的三个只读 API 都完成：CPU 和网络（运行时 1.8）、蓝牙电量（运行时 1.9）、音频输出（运行时 1.10）；Mac 宿主切换音频输出的页面和对应小组件还没做。
 
 目标：Gallery 里有一批好看、拿来就能放到桌面的小组件。用户在表单里打几个勾就能用，不碰代码；想改代码的人点一下 Fork，得到一份自己的副本。
 
@@ -11,7 +11,7 @@
 - **样式**：运行时没有 path 图形，但有 `zstack`、`clip="capsule"`、`rect`、`ellipse`，可以拼出液面和波峰。还没有验证这种画法在 WidgetKit 和共用渲染器（Android、Windows、Linux）上效果是否一致。
 - **配置**：已经有原生配置表单（Countdown、Weather、Quick Launcher、Health Card 等），设置存在 `recordTemplate.config.v1`。但每个模板一种 kind，写死在 `ScriptWidgetRecordStore.swift` 的 `ScriptWidgetRecordKind` 里，目前有 14 种。每加一个可配置的小组件，Apple 和 Android 都要各写一份表单，扩不起来。
 - **Fork**：Mac 侧边栏有 "Remix (Duplicate)"，Android 有 "Duplicate"，iPhone 和 iPad 没有。
-- **数据**：`$system` 只给内存、磁盘、系统信息，不给整机 CPU 和网络流量；没有蓝牙设备电量和音频输出的 API。（CPU 和网络已在运行时 1.8 补上，蓝牙电量在运行时 1.9 补上，见 P2。）
+- **数据**：`$system` 只给内存、磁盘、系统信息，不给整机 CPU 和网络流量；没有蓝牙设备电量和音频输出的 API。（CPU 和网络已在运行时 1.8 补上，蓝牙电量在运行时 1.9 补上，音频输出在运行时 1.10 补上，见 P2。）
 
 ## 阶段一览
 
@@ -142,7 +142,14 @@
   - Linux 读 `/sys/class/power_supply` 里 `scope` 为 `Device` 的电池（类型从名称推断），`status` 在 `/sys/class/rfkill` 里所有蓝牙无线电都关掉时为 `off`；BlueZ 把耳机电量放在系统总线上，没有读。Windows 没有给桌面应用读配件电量的公开 API，如实返回不支持。iPhone 和 iPad 同样不支持。
   - 只有包权限这一道门：各平台读配件电量都不需要用户另外授权，所以没有原生设置页的开关。
   - 真机上的 Mac 小组件、Android 和 Linux 的数值都还没验证（见各平台的 testing.md）。电量小组件留到下一个 PR。
-- [ ] **音频输出**：当前输出设备和音量，只读。切换设备和静音走 Mac 宿主的 Desktop Tools 页面（比照现有的 `scriptwidget://desktop-tools/...`），不让小组件直接改系统设置。
+- [x] **音频输出**：当前输出设备和音量，只读。切换设备和静音走 Mac 宿主的 Desktop Tools 页面（比照现有的 `scriptwidget://desktop-tools/...`），不让小组件直接改系统设置。
+
+  结果：运行时 1.10，`$system.audioOutput()` 返回 `{ name, kind, volume, muted }`，没有输出设备时返回 `null`。`name` 最多 64 个字符；`kind` 是 `speaker`、`headphones`、`bluetooth`、`usb`、`hdmi`、`airplay`、`other`；`volume` 是 0…1，设备没有可读音量时为 `null`；`muted` 不知道时为 `null`。设备 UID、型号标识、蓝牙地址、USB 序列号一律不返回。见 [Audio output](audio-api.md)。和上面的写法不同的地方：
+
+  - **放在 `$system` 上，不新开 `$audio` 命名空间。** 和运行时 1.8 的 `cpuUsage()` 一样：同步、不需要包权限、用 `$system.supports("audioOutput")` 判断能不能用（1.8、1.9 上它是 `false`）。不加权限的理由：只有设备名、类型、音量和静音，设备名最多和 `$system.hostName()` 一样带出机主名字，没有能跨机器追踪设备的标识。
+  - **各平台**：Mac 用 CoreAudio 的默认输出设备（名称、传输类型、内置设备按数据源分扬声器和耳机、虚拟主音量、静音），读这些属性不需要 entitlement，这台 Mac mini 上没签名读到了；签名沙盒里的小组件扩展还没验证。iPhone、iPad 也支持：读 `AVAudioSession.currentRoute` 的第一个输出和 `outputVolume`，从不激活会话，所以不打断正在播放的声音；iOS 没有公开的静音（响铃开关）状态，`muted` 总是 `null`；扩展里从没激活过的会话读到的音量是系统最近一次报告的值，还没在真机的小组件里验证。Android 用公开的 `getAudioDevicesForAttributes`（媒体用途，就是音乐此刻走的设备）加媒体音量和静音，不需要 Android 权限；内置扬声器和耳机孔 Android 用手机型号命名，所以改叫 `Speaker`、`Headphones`。Linux 用 sw-core 已有的受限子进程（和 `busctl` 一样）调 WirePlumber 的 `wpctl inspect` / `wpctl get-volume`，一秒超时；没装 `wpctl` 就不列出；同一块声卡的耳机孔和扬声器分不出来，都算 `speaker`。Windows 如实返回不支持：Core Audio 的 `IMMDeviceEnumerator` 要 COM 互操作，`ScriptWidget.Core` 是 AOT 兼容的，得用源生成的 COM 接口在 Windows 上写和测，记在 [Windows 待办](windows/TODO.md)。
+  - **Desktop Tools 切换页面留到下一个 PR。** 看过 `macOS/ScriptWidgetMac/Desktop/`：现有页面（启动器、进程、翻译、播放器）都是独立功能，切换输出设备和静音要新做一个设备列表页面、改 CoreAudio 默认设备、加 `scriptwidget://desktop-tools/...` 路由和 UI 截图，不是一个小改动，这次不做半成品。音频小组件也留到下一个 PR。
+  - **版本号按数字比较。** 1.10 是第一个两位数的次版本号。检查了 Swift（`WidgetRuntimeRequirement`）、JS（`supportsMinimumRuntime`）、Kotlin（`SystemGate.supportsRuntime`、`GalleryInstaller.supports`）、C#（`SystemGate.SupportsRuntime`）、Rust（`supports_runtime`、Gallery 的 `supports`）：都是拆成主、次两个整数比较，没有按字符串或小数比较的地方。各平台都加了 1.10 对 1.9、1.2 的测试。
 
 ## P3 暂不做或延后
 

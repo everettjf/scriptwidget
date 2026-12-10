@@ -829,6 +829,9 @@ mod tests {
         assert!(supports_runtime("1.6", Some("1.6")));
         assert!(supports_runtime("1.6", Some("1.10")));
         assert!(supports_runtime("1.6", Some("2.0")));
+        assert!(supports_runtime("1.9", Some("1.10")));
+        assert!(!supports_runtime("1.10", Some("1.9")));
+        assert!(!supports_runtime("1.10", Some("1.2")));
         for declared in [None, Some("1.5"), Some(""), Some("1"), Some("1.6.0"), Some("v1.6"), Some("1.66666")] {
             assert!(!supports_runtime("1.6", declared), "{declared:?}");
         }

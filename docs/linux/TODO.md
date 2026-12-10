@@ -28,6 +28,7 @@ The plan is in [plan.md](plan.md) (Chinese); what was tested is in [testing.md](
 
 ## Runtime
 
+- **`$system.audioOutput()`** (runtime 1.10) asks `wpctl` for the default sink; only checked against a made-up `wpctl` that prints what WirePlumber prints, not yet on Omarchy with speakers, HDMI and Bluetooth headphones. The active port (headphone jack or speakers of the same card) is not read.
 - **`$bluetooth`** (runtime 1.9) reads `/sys/class/power_supply`; not yet checked with a real Bluetooth mouse or keyboard on Omarchy. Headphone batteries (BlueZ `Battery1` on the system bus) are not read.
 - **`$system.cpuUsage()` and `$system.networkThroughput()`** (runtime 1.8) read `/proc/stat` and `/proc/net/dev`; their values have not been compared with `top` or a network monitor on Omarchy. A VPN's traffic counts on both its tunnel and the interface it runs over.
 - **Out of memory is recognised by its message.** A script that ends with the engine's "out of memory", or with a `null` exception (what the engine leaves when it cannot even build the error), is reported as `resourceLimit`. A script that itself throws `null` is therefore reported as a memory-budget error. The exact fix is a flag from the allocator in `sw-quickjs`.

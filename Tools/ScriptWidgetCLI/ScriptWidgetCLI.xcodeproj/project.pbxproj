@@ -88,6 +88,7 @@
 		AF591D987922F20D112D9595 /* ScriptWidgetRuntimeStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF6FFFCA1CDA229560B32062 /* ScriptWidgetRuntimeStorage.swift */; };
 		AF7AD22F3F68DBF68AD9C1B0 /* ScriptWidgetRuntimeMusic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91E69BD0DC00230A3E1BF379 /* ScriptWidgetRuntimeMusic.swift */; };
 		770534AC30C21E8B28EE45EB /* ScriptWidgetRuntimeBluetooth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BE852629D51D00FDF80C70A /* ScriptWidgetRuntimeBluetooth.swift */; };
+		81B30F6EA473E3E458E24AD8 /* ScriptWidgetSystemAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A7F72B5598A169BB23DCAC4 /* ScriptWidgetSystemAudio.swift */; };
 		B38D70D2EEFFD4D71F265E9B /* ScriptWidgetServiceAccessPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F39931EAA5F15C3BE2BC43A5 /* ScriptWidgetServiceAccessPolicy.swift */; };
 		B5104174930CAE380124C1CB /* ClockHandRotationEffect.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19A9D310020CD21AB29EDCBF /* ClockHandRotationEffect.swift */; };
 		B676015345060657DBC2CF2D /* ReloadWidgetAppIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FF82BBB107635CC71AD286A /* ReloadWidgetAppIntent.swift */; };
@@ -215,6 +216,7 @@
 		90F3EDE769BDEAC609A8054A /* ScriptWidgetAppIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetAppIntent.swift; sourceTree = "<group>"; };
 		91E69BD0DC00230A3E1BF379 /* ScriptWidgetRuntimeMusic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetRuntimeMusic.swift; sourceTree = "<group>"; };
 		1BE852629D51D00FDF80C70A /* ScriptWidgetRuntimeBluetooth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetRuntimeBluetooth.swift; sourceTree = "<group>"; };
+		9A7F72B5598A169BB23DCAC4 /* ScriptWidgetSystemAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetSystemAudio.swift; sourceTree = "<group>"; };
 		921AF389E1C6A36189FB51DD /* Wire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wire.swift; sourceTree = "<group>"; };
 		9580929935A5E205FA18C4A2 /* ScriptWidgetServiceTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetServiceTransport.swift; sourceTree = "<group>"; };
 		9637D0C49F35D0CC9AEE474E /* ScriptWidgetRuntimeCloudJSON.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScriptWidgetRuntimeCloudJSON.swift; sourceTree = "<group>"; };
@@ -613,6 +615,7 @@
 				8908F5A151B0FB716469022B /* ScriptWidgetRuntimeMaps.swift */,
 				91E69BD0DC00230A3E1BF379 /* ScriptWidgetRuntimeMusic.swift */,
 				1BE852629D51D00FDF80C70A /* ScriptWidgetRuntimeBluetooth.swift */,
+				9A7F72B5598A169BB23DCAC4 /* ScriptWidgetSystemAudio.swift */,
 				DD55C5C17AD2089C18B39510 /* ScriptWidgetRuntimeNotifications.swift */,
 				21980FBE2A432802BE0267A2 /* ScriptWidgetRuntimePhotos.swift */,
 				4BE9563E216BF2B72050EB0A /* ScriptWidgetRuntimePromise.swift */,
@@ -840,6 +843,7 @@
 				C40C818264BABFB6125FB954 /* ScriptWidgetRuntimeMaps.swift in Sources */,
 				AF7AD22F3F68DBF68AD9C1B0 /* ScriptWidgetRuntimeMusic.swift in Sources */,
 				770534AC30C21E8B28EE45EB /* ScriptWidgetRuntimeBluetooth.swift in Sources */,
+				81B30F6EA473E3E458E24AD8 /* ScriptWidgetSystemAudio.swift in Sources */,
 				4EED991E332A2001337A78D6 /* ScriptWidgetRuntimeNotifications.swift in Sources */,
 				1B1CFCB77E6950F0B8C147BC /* ScriptWidgetRuntimePhotos.swift in Sources */,
 				FF794BA0CDB2D0D985202701 /* ScriptWidgetRuntimePromise.swift in Sources */,

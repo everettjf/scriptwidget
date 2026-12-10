@@ -1,8 +1,8 @@
 {
   "contract": {
-    "nativeAPIVersion": "1.9",
+    "nativeAPIVersion": "1.10",
     "nativeCompilerFingerprint": "scriptwidget-babel-v5",
-    "apiVersion": "1.9",
+    "apiVersion": "1.10",
     "compilerFingerprint": "scriptwidget-android-babel-v1",
     "maximumSourceBytes": 524288,
     "maximumTranspiledBytes": 2097152,

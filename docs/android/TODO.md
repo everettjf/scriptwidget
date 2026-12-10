@@ -7,6 +7,7 @@ What remains before a public Google Play rollout. On 15 November 2026 it was upl
 | Item | What it needs |
 | --- | --- |
 | `$bluetooth` (runtime 1.9) reading a real accessory battery through `InputDevice.getBatteryState()` | A phone with a Bluetooth mouse or keyboard whose driver reports a battery; only JVM tests with a fake platform ran |
+| `$system.audioOutput()` (runtime 1.10) on a device: the speaker, wired headphones and Bluetooth headphones, and the media volume and mute | A phone or emulator, with Bluetooth headphones for the last; only JVM tests with a fake platform ran |
 | Install the closed test build from Google Play and place a widget | A device signed in to a tester's Google account. The Pixel 6 has no account, and its debug-signed app must be uninstalled first (this removes its widgets) |
 | Push while the app is in the background or stopped, with a data-only message | A server that sends through the FCM API. That needs a service account key for the Firebase project `scriptwidget-77792`; creating one needs the owner's approval. Keep the key out of the repository |
 | A real registration endpoint receiving the device token | A push server reachable over HTTPS and a test package that declares it |

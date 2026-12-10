@@ -21,6 +21,7 @@ use crate::api::policy::{self, NetworkDeclaration};
 use crate::api::system::{self, Screen};
 use crate::api::weather::FetchWeatherTransport;
 use crate::api::documents::DocumentsModule;
+use crate::api::audio::AudioOutputModule;
 use crate::api::bluetooth::BluetoothModule;
 use crate::api::music::{MprisPlatform, MusicModule};
 use crate::api::notifications::NotificationsModule;
@@ -154,6 +155,7 @@ impl WidgetRuntime {
             Arc::new(weather),
             Arc::new(MusicModule::new(Arc::new(MprisPlatform::new(system.bus.clone())))),
             Arc::new(BluetoothModule::new()),
+            Arc::new(AudioOutputModule::new()),
             Arc::new(NotificationsModule::new(system.notification_platform.clone(), system.notifications.clone(), system.grants.clone())),
             Arc::new(ServicesModule::new(system.services.clone())),
             Arc::new(DocumentsModule::new(system.documents.clone())),
