@@ -95,12 +95,18 @@ internal fun settingValue(field: WidgetSettingField, saved: JSONObject?): Any? {
  * in the package's own storage under `settings.v1`, where `$settings` reads them.
  */
 @Composable
-/** [onEditCode] receives the record of the values now in the form, for the copy. */
-fun SettingsSection(installation: String, manifest: JSONObject?, onSaved: () -> Unit, onEditCode: (JSONObject) -> Unit) {
+/**
+ * [onEditCode] receives the record of the values now in the form, for the copy. [files] are
+ * the package's files; their `record-template.json` tells whether an older configuration
+ * should be moved into the settings first (see docs/settings-migration-plan.md).
+ */
+fun SettingsSection(installation: String, manifest: JSONObject?, onSaved: () -> Unit, onEditCode: (JSONObject) -> Unit,
+    files: com.everettjf.scriptwidget.core.runtime.PackageFiles? = null) {
     val fields = remember(manifest) { WidgetSettingField.parse(manifest) }
     if (fields.isEmpty()) return
     val storage = com.everettjf.scriptwidget.AppServices.runtime.storage
     val values = remember(installation, manifest) {
+        migrateLegacySettings(installation, manifest, files)
         val saved = storage.getJSON(installation, SETTINGS_KEY)?.let { runCatching { JSONObject(it) }.getOrNull() }
             ?.takeIf { it.optInt("formatVersion") == 1 }?.optJSONObject("values")
         mutableStateMapOf<String, Any?>().apply { fields.forEach { put(it.key, settingValue(it, saved)) } }
@@ -231,6 +237,17 @@ private fun PlaceRow(field: WidgetSettingField, place: JSONObject?, onChange: (A
 private fun format(value: Double): String = if (value == value.roundToInt().toDouble()) value.roundToInt().toString() else "%.2f".format(value)
 
 internal const val SETTINGS_KEY = "settings.v1"
+
+/**
+ * Moves a configuration saved by the Apple app's Records & Configuration into `settings.v1`
+ * once, for the record kinds whose templates now declare settings. Safe to call every time;
+ * a malformed old configuration is left as it is.
+ */
+internal fun migrateLegacySettings(installation: String, manifest: JSONObject?, files: com.everettjf.scriptwidget.core.runtime.PackageFiles?) {
+    val descriptor = files?.let { runCatching { it.readText("record-template.json") }.getOrNull() } ?: return
+    com.everettjf.scriptwidget.core.pkg.LegacySettingsMigration.migrate(
+        com.everettjf.scriptwidget.AppServices.runtime.storage, installation, manifest, descriptor)
+}
 private const val MAXIMUM_BYTES = 8192
 private val SWATCHES = listOf("#F5B92E", "#FF6B5A", "#34C759", "#0A84FF", "#AF52DE", "#8E8E93", "#1D4450")
 
@@ -243,6 +260,7 @@ fun forkPackage(item: com.everettjf.scriptwidget.InstalledPackage, record: JSONO
     val storage = com.everettjf.scriptwidget.AppServices.runtime.storage
     val copy = com.everettjf.scriptwidget.AppServices.library.duplicate(item.name)
     if (WidgetSettingField.parse(item.manifest).isNotEmpty()) {
+        if (record == null) migrateLegacySettings(item.installation, item.manifest, item.files)
         val carried = record ?: storage.getJSON(item.installation, SETTINGS_KEY)?.let { runCatching { JSONObject(it) }.getOrNull() }
         if (carried != null) storage.setJSON(copy.installation, SETTINGS_KEY, carried)
     }

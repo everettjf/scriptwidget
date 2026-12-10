@@ -308,6 +308,10 @@ struct ScriptWidgetRecordStore {
     }
 
     private func validateConfiguration(_ values: [String: Any]) throws {
+        try Self.validateConfiguration(values, kind: kind)
+    }
+
+    static func validateConfiguration(_ values: [String: Any], kind: ScriptWidgetRecordKind) throws {
         guard Set(values.keys) == Set(kind.defaults.keys) else { throw ScriptWidgetRecordError.invalidConfiguration(kind) }
         let valid: Bool
         switch kind {
@@ -677,5 +681,121 @@ struct ScriptWidgetWallpaperCrop: Equatable, Sendable {
         guard let context=CGContext(data:nil,width:w,height:h,bitsPerComponent:8,bytesPerRow:w*4,space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else { throw ScriptWidgetRecordError.unavailable }
         context.interpolationQuality = .high;context.draw(part,in:CGRect(x:0,y:0,width:w,height:h))
         guard let result=context.makeImage() else { throw ScriptWidgetRecordError.unavailable };return result
+    }
+}
+
+// MARK: - Settings 1.0 migration
+
+/// Moves the configuration of configuration-only record kinds into Settings 1.0
+/// (`settings.v1`) once. See docs/settings-migration-plan.md.
+///
+/// - Only kinds in `kinds`, and only packages that declare `settings`, are migrated;
+///   an older copy of the same template keeps Records & Configuration.
+/// - Values are mapped, then filtered by the Settings validator: a value it rejects
+///   is dropped and reads as its default.
+/// - The original text is kept under `preservedKey`, so nothing is lost and a later
+///   Reset to Defaults does not bring it back.
+/// - A malformed saved configuration is left untouched; nothing is written.
+/// - Saved settings always win: if `settings.v1` exists, the legacy value is only
+///   moved aside.
+/// - Credentials never pass through here; none of the migrated kinds holds one.
+enum ScriptWidgetSettingsMigration {
+    static let legacyKey = ScriptWidgetRecordStore.configurationKey
+    static let preservedKey = "recordTemplate.config.v1.migrated"
+    static let kinds: Set<ScriptWidgetRecordKind> = [.countdown, .weather, .healthCard, .repoStats]
+
+    enum Outcome: Equatable {
+        /// Nothing saved under the legacy key: never configured, or already migrated.
+        case nothingToMigrate
+        /// Settings were written; `dropped` lists setting keys whose value the Settings validator rejected.
+        case migrated(dropped: [String])
+        /// Settings were already saved; the legacy value was moved aside unchanged.
+        case superseded
+        /// The legacy value cannot be read; it was left in place and nothing was written.
+        case malformed
+        /// This package is not a migrated kind, or declares no settings.
+        case notApplicable
+    }
+
+    /// Whether this package's configuration lives in Settings 1.0 instead of the native form.
+    static func appliesTo(_ package: ScriptWidgetPackage) -> Bool {
+        guard let kind = try? ScriptWidgetRecordKind.load(package: package), kinds.contains(kind) else { return false }
+        return package.readManifest()?.settings?.isEmpty == false
+    }
+
+    /// The Settings 1.0 values for a saved legacy configuration, or nil when the text
+    /// is not a valid configuration of `kind` (checked by the native validator).
+    static func settingsValues(kind: ScriptWidgetRecordKind, legacy text: String) -> [String: Any]? {
+        guard kinds.contains(kind), text.utf8.count <= 4096,
+              let object = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+              Set(object.keys) == ["version", "kind", "values"], ScriptWidgetRecordStore.integer(object["version"], range: 1...1),
+              object["kind"] as? String == kind.rawValue, let values = object["values"] as? [String: Any],
+              (try? ScriptWidgetRecordStore.validateConfiguration(values, kind: kind)) != nil else { return nil }
+        switch kind {
+        case .countdown:
+            var result: [String: Any] = ["title": values["title"]!, "repeatYearly": values["repeatYearly"]!, "accent": values["accent"]!]
+            if let date = values["targetDate"] as? String, !date.isEmpty { result["targetDate"] = date }
+            return result
+        case .weather:
+            var result: [String: Any] = ["useLocation": values["useLocation"]!, "unit": values["unit"]!]
+            // The script ignores the coordinates while the city label is empty.
+            if let city = values["city"] as? String, !city.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                result["city"] = ["name": city, "latitude": values["latitude"]!, "longitude": values["longitude"]!]
+            }
+            return result
+        case .healthCard:
+            return ["metric": values["metric"]!, "stepsGoal": values["stepsGoal"]!, "energyGoal": values["energyGoal"]!]
+        case .repoStats:
+            return ["repository": values["repository"]!, "accent": values["accent"]!]
+        default:
+            return nil
+        }
+    }
+
+    /// Runs as one storage transaction under the package's lock.
+    static func migrate(kind: ScriptWidgetRecordKind, declarations: [WidgetPackageSetting], container: URL?,
+                        defaults: any ScriptWidgetStorageBackend, namespace: String) throws -> Outcome {
+        guard kinds.contains(kind), !declarations.isEmpty else { return .notApplicable }
+        var outcome = Outcome.nothingToMigrate
+        let saved = ScriptWidgetAtomicPreferences.mutate(container: container, defaults: defaults, namespace: namespace) { store in
+            guard let legacy = try store.readValue(forKey: namespace + legacyKey) else {
+                outcome = .nothingToMigrate
+                return true
+            }
+            if try store.readValue(forKey: namespace + WidgetPackageSettings.storageKey) != nil {
+                try store.writeValue(legacy, forKey: namespace + preservedKey)
+                try store.removeValue(forKey: namespace + legacyKey)
+                outcome = .superseded
+                return true
+            }
+            guard let text = legacy as? String, let values = settingsValues(kind: kind, legacy: text) else {
+                outcome = .malformed
+                return false
+            }
+            let record = try WidgetPackageSettings.record(declarations, values: values)
+            let kept = record["values"] as? [String: Any] ?? [:]
+            let data = try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys, .withoutEscapingSlashes])
+            try store.writeValue(data, forKey: namespace + WidgetPackageSettings.storageKey)
+            try store.writeValue(text, forKey: namespace + preservedKey)
+            try store.removeValue(forKey: namespace + legacyKey)
+            outcome = .migrated(dropped: values.keys.filter { kept[$0] == nil }.sorted())
+            return true
+        }
+        if outcome == .malformed { return .malformed }
+        guard saved else { throw ScriptWidgetSettingsMigrationError.unavailable }
+        return outcome
+    }
+}
+
+enum ScriptWidgetSettingsMigrationError: LocalizedError {
+    case unavailable
+    var errorDescription: String? { "Settings storage is busy or unavailable. Reopen ScriptWidget and try again." }
+}
+
+extension ScriptWidgetRecordKind {
+    /// Whether Records & Configuration is offered for this package. Kinds moved to
+    /// Settings 1.0 use the generated Settings form instead.
+    static func offersRecords(for package: ScriptWidgetPackage) -> Bool {
+        (try? load(package: package)) != nil && !ScriptWidgetSettingsMigration.appliesTo(package)
     }
 }

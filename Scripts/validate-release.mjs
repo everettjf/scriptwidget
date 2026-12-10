@@ -67,7 +67,14 @@ for (const name of names) {
   const descriptor = JSON.parse(await readFile(join(templateRoot, name, "record-template.json"), "utf8"));
   const manifest = JSON.parse(await readFile(join(templateRoot, name, "widget.json"), "utf8"));
   descriptorKinds.add(descriptor.kind);
-  const minimumRuntimeVersion = descriptor.kind === "wallpaper" ? "1.4" : "1.3";
+  // Configuration-only kinds moved to Settings 1.0 (docs/settings-migration-plan.md) declare
+  // settings and need runtime 1.7; the descriptor stays so the app can migrate older copies.
+  const settingsKinds = ["countdown", "weather", "healthCard", "repoStats"];
+  const migrated = settingsKinds.includes(descriptor.kind);
+  const minimumRuntimeVersion = migrated ? "1.7" : descriptor.kind === "wallpaper" ? "1.4" : "1.3";
+  if (migrated !== (Array.isArray(manifest.settings) && manifest.settings.length > 0)) {
+    failures.push(`${name}: ${migrated ? "a kind moved to Settings 1.0 must declare settings" : "a record template that keeps its native form must not declare settings"}`);
+  }
   if (descriptor.formatVersion !== 1 || !recordKinds.includes(descriptor.kind) || Object.keys(descriptor).length !== 2 || !manifest.permissions.includes("storage") || manifest.minimumRuntimeVersion !== minimumRuntimeVersion) {
     failures.push(`${name}: record descriptor or storage requirements are invalid`);
   }

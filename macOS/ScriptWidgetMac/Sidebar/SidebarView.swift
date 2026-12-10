@@ -167,7 +167,7 @@ struct SidebarView: View {
                             if item.package.readManifest()?.permissions.contains(.icloud) == true {
                                 Button("iCloud Data", systemImage: "icloud") { selectedCloudItem = item }
                             }
-                            if (try? ScriptWidgetRecordKind.load(package: item.package)) != nil {
+                            if ScriptWidgetRecordKind.offersRecords(for: item.package) {
                                 Button("Records & Configuration", systemImage: "list.bullet.rectangle") { selectedRecordItem = item }
                             }
                             Button("Reveal in Finder") {

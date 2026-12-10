@@ -108,6 +108,25 @@ class StorageModule(private val directory: File) : NativeModule {
         }
     }
 
+    /**
+     * Changes several keys of a package in one write, under the same lock as `$storage`.
+     * [operation] edits the raw entries (`{ "t": "s" | "j", "v": text }` per key) and
+     * returns false to leave the file as it was.
+     */
+    fun mutate(packageID: String, operation: (JSONObject) -> Boolean): Boolean {
+        val file = fileFor(packageID)
+        synchronized(lockFor(file.path)) {
+            val store = read(file)
+            if (!operation(store)) return false
+            if (store.length() > MAXIMUM_KEYS) return false
+            for (key in store.keys()) {
+                val entry = store.optJSONObject(key) ?: return false
+                if (!validKey(key) || !validValue(entry.optString("t"), entry.optString("v"))) return false
+            }
+            return write(file, store)
+        }
+    }
+
     /** All stored entries of a package, for the records screen and tests. */
     fun snapshot(packageID: String): JSONObject = synchronized(lockFor(fileFor(packageID).path)) { read(fileFor(packageID)) }
 

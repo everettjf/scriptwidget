@@ -15,7 +15,7 @@ var CountdownCalendar = (() => {
   function parts(text) {
     if (typeof text !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(text)) return null;
     const [year, month, day] = text.split("-").map(Number);
-    if (year < 1970 || year > 9999) return null;
+    if (year < 1900 || year > 9999) return null;
     const date = new Date(Date.UTC(year, month - 1, day));
     return date.getUTCFullYear() === year &&
       date.getUTCMonth() === month - 1 &&
@@ -32,17 +32,32 @@ var CountdownCalendar = (() => {
       Object.keys(value).sort().join(",") === "accent,repeatYearly,targetDate,title" &&
       typeof value.title === "string" &&
       value.title.trim().length > 0 &&
-      value.title.length <= 40 &&
+      Array.from(value.title).length <= 40 &&
       (value.targetDate === "" || !!parts(value.targetDate)) &&
       typeof value.repeatYearly === "boolean" &&
       ["blue", "rose", "green"].includes(value.accent)
     );
   }
-  // Build the settings. `raw` is the saved JSON text from storage ("" if nothing was
-  // saved) and `parameter` is the widget's parameter. Returns { value, time }: the settings
-  // and, if the parameter gave a time of day, [hour, minute, second].
-  function configuration(raw, parameter) {
-    let value = { ...defaults };
+  // The values chosen in the app's Settings form ($settings). An empty event name or a
+  // missing date falls back to the defaults.
+  function fromSettings(settings) {
+    const chosen = settings || {};
+    return {
+      title:
+        typeof chosen.title === "string" && chosen.title.trim() ? chosen.title : defaults.title,
+      targetDate:
+        typeof chosen.targetDate === "string" && parts(chosen.targetDate) ? chosen.targetDate : "",
+      repeatYearly: chosen.repeatYearly === true,
+      accent: ["blue", "rose", "green"].includes(chosen.accent) ? chosen.accent : defaults.accent,
+    };
+  }
+  // Build the settings. `settings` is $settings. `raw` is the configuration an older version
+  // of the app saved in storage ("" when there is none); it is used instead of `settings`
+  // until the app has moved it into Settings. `parameter` is the widget's parameter.
+  // Returns { value, time }: the settings and, if the parameter gave a time of day,
+  // [hour, minute, second].
+  function configuration(raw, parameter, settings) {
+    let value = fromSettings(settings);
     // The saved text must be { kind: "countdown", version: 1, values: {…} } and at most
     // 4096 bytes; unescape(encodeURIComponent(raw)).length is its size in UTF-8 bytes.
     if (raw !== "") {
@@ -50,9 +65,7 @@ var CountdownCalendar = (() => {
       try {
         state = JSON.parse(raw);
       } catch (_) {
-        throw new Error(
-          "Saved countdown configuration is invalid. Open Records & Configuration to repair it.",
-        );
+        throw new Error("Saved countdown configuration is invalid. Save it again in Settings.");
       }
       if (
         typeof raw !== "string" ||
@@ -63,9 +76,7 @@ var CountdownCalendar = (() => {
         state.kind !== "countdown" ||
         !validate(state.values)
       ) {
-        throw new Error(
-          "Saved countdown configuration is invalid. Open Records & Configuration to repair it.",
-        );
+        throw new Error("Saved countdown configuration is invalid. Save it again in Settings.");
       }
       value = state.values;
     }
@@ -118,7 +129,7 @@ var CountdownCalendar = (() => {
         number: "—",
         unit: "Choose a date",
         summary: "Set up your countdown",
-        date: "Records & Configuration",
+        date: "Open Settings",
         accent: value.accent,
       };
     let target = parts(value.targetDate);

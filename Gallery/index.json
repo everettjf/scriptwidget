@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T17:18:38.696Z",
+  "generatedAt": "2026-12-10T17:20:48.540Z",
   "items": [
     {
       "author": "ScriptWidget Community",
@@ -68,21 +68,21 @@
       "featured": true,
       "files": [
         {
-          "bytes": 8031,
+          "bytes": 8717,
           "path": "lib/countdown.js",
-          "sha256": "31c7b237f5de7d793a4eb7ccadb0ddda9eb709af551aac16891d21eac01f66f9",
+          "sha256": "ed75d755a38ed91bc71687af038f3cdbbc3a7003267a32ecdce711c18b7b35bd",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/countdown/lib/countdown.js"
         },
         {
-          "bytes": 5238,
+          "bytes": 5580,
           "path": "main.jsx",
-          "sha256": "e9fab78e0945d1cfd108d9d60fbfd4d1ceedf451d8bd5c12ae83d8937b199b9c",
+          "sha256": "eadb5b4a8b245bc142333e1936f3c05dcb48148b87673eda87c088436d0dcc5c",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/countdown/main.jsx"
         },
         {
-          "bytes": 309,
+          "bytes": 294,
           "path": "meta.json",
-          "sha256": "39b7871585067ab45c41d6edfee577a50a2b09223a044c78309f094212a91bf8",
+          "sha256": "3af0f1da8d23650014d32fe09844a6b39796dd3c46d6036f98b49928c6172503",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/countdown/meta.json"
         },
         {
@@ -98,9 +98,9 @@
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/countdown/record-template.json"
         },
         {
-          "bytes": 543,
+          "bytes": 1313,
           "path": "widget.json",
-          "sha256": "ce31a124fcb695ee526e34d984b6e59beec0f68ecac7504450dd4ce2f03199db",
+          "sha256": "48c817f314ab3c5ecf9e0ec21a7e7ca81761212cc55afeedcb4958da8632ba01",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/countdown/widget.json"
         }
       ],
@@ -110,27 +110,27 @@
       "minimumRuntimeVersion": "1.0",
       "name": "Countdown",
       "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/countdown",
-      "summary": "Requires Runtime API 1.3. A calm countdown with saved dates, yearly repeats and three accent colors. Configure it in Records & Configuration or use a date parameter.",
+      "summary": "Requires Runtime API 1.7. A calm countdown with saved dates, yearly repeats and three accent colors. Configure it in Settings or use a date parameter.",
       "symbol": "hourglass",
       "tags": [
         "productivity"
       ],
-      "version": "2.0.0"
+      "version": "2.1.0"
     },
     {
       "author": "ScriptWidget",
       "featured": true,
       "files": [
         {
-          "bytes": 15755,
+          "bytes": 16365,
           "path": "lib/repository.js",
-          "sha256": "9de397dcc72175e5e278174b4ce23eaff1efbab348bd640b831d78fbc1076afb",
+          "sha256": "0027d8e1e62af9929957cd67df88d7da6abd2aba0026642926338a9675e9371c",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/github-repo-stats/lib/repository.js"
         },
         {
-          "bytes": 7290,
+          "bytes": 7577,
           "path": "main.jsx",
-          "sha256": "aa748935cdc030e28f0b20f36519bf886b354dc5ea0a01862f35984117607d54",
+          "sha256": "e64eb23f55ea49274bbe0fd4af2cf557ccc9e23de3e3169caa429190534305db",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/github-repo-stats/main.jsx"
         },
         {
@@ -152,9 +152,9 @@
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/github-repo-stats/record-template.json"
         },
         {
-          "bytes": 804,
+          "bytes": 1376,
           "path": "widget.json",
-          "sha256": "94ecf950fbec03299a4fd50ab0666376e1afff8cba3dfe965e1f5ee489296cc4",
+          "sha256": "7717a398681a28ccff689ddc04f5b4b76048917e34349090df8e192878cba1fc",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/github-repo-stats/widget.json"
         }
       ],
@@ -164,14 +164,14 @@
       "minimumRuntimeVersion": "1.0",
       "name": "GitHub Repo Stats",
       "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/github-repo-stats",
-      "summary": "Requires Runtime API 1.3. Public GitHub repository counts with saved configuration, bounded cache and clear offline/rate-limit states.",
+      "summary": "Requires Runtime API 1.7. Public GitHub repository counts with saved configuration, bounded cache and clear offline/rate-limit states.",
       "symbol": "star.fill",
       "tags": [
         "github",
         "data",
         "offline"
       ],
-      "version": "2.0.0"
+      "version": "2.1.0"
     },
     {
       "author": "ScriptWidget",
@@ -281,15 +281,15 @@
       "featured": true,
       "files": [
         {
-          "bytes": 7170,
+          "bytes": 7990,
           "path": "lib/health.js",
-          "sha256": "c9820ad46b488e209e8e0c1f23829a860666a6166e8ef291010135c194cf1962",
+          "sha256": "a8988b0f70f1e922372a5e4ddac59653381f173360adffe5ba6dd005adc9ff96",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/health-card/lib/health.js"
         },
         {
-          "bytes": 6532,
+          "bytes": 6817,
           "path": "main.jsx",
-          "sha256": "ba86dfaf4a2cd3ccc9d1ea4209fcf3eeb2159b36e75ae858ef386b7776de2962",
+          "sha256": "8aa50ef12ed0a6e6bcdd88906ec781dccb0589cdb0e3dac404211cbc05875982",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/health-card/main.jsx"
         },
         {
@@ -311,9 +311,9 @@
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/health-card/record-template.json"
         },
         {
-          "bytes": 794,
+          "bytes": 1536,
           "path": "widget.json",
-          "sha256": "8ab0d13a2b3b46a32f37697cec26a50aede795133dcad50e9afcc7145775db4c",
+          "sha256": "d2e3763125c1d1ad8c6c4945541b335d3eddd493ce3261fe503ecabf280fb521",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/health-card/widget.json"
         }
       ],
@@ -323,7 +323,7 @@
       "minimumRuntimeVersion": "1.0",
       "name": "Health Steps Ring",
       "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/health-card",
-      "summary": "Requires Runtime API 1.3. Read-only HealthKit steps, active energy or latest heart rate, with saved goals and clear unavailable states.",
+      "summary": "Requires Runtime API 1.7. Read-only HealthKit steps, active energy or latest heart rate, with saved goals and clear unavailable states.",
       "symbol": "heart.text.square.fill",
       "tags": [
         "health",
@@ -331,7 +331,7 @@
         "energy",
         "heart"
       ],
-      "version": "2.0.0"
+      "version": "2.1.0"
     },
     {
       "author": "ScriptWidget",
@@ -389,21 +389,21 @@
       "featured": true,
       "files": [
         {
-          "bytes": 21959,
+          "bytes": 22725,
           "path": "lib/weather.js",
-          "sha256": "c1d1fc15d5dc7f178464fc224f71dcd91da50bcd56a35205c733deadf469d0c4",
+          "sha256": "bb7d036c587014eb302a8da26e954857b66f7bb4edb77fd11526e7d1e8fddc8b",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/local-weather/lib/weather.js"
         },
         {
-          "bytes": 7178,
+          "bytes": 7468,
           "path": "main.jsx",
-          "sha256": "fe44ac57b9bed06e1a4dd0561599f56c92484164ae24a5269edc85d1b7949fb3",
+          "sha256": "76c144cc6ed9ea61dee8b7691cd8667cc520a0632bd277980150778941ad1bd0",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/local-weather/main.jsx"
         },
         {
-          "bytes": 303,
+          "bytes": 285,
           "path": "meta.json",
-          "sha256": "eb6783ebd77579b2ea4e18bdbe9d06216196310a0156f2b038c58ba107789a40",
+          "sha256": "02c4b8b015d28df08b8849005bcaca0b1506292e3ce1f191ca188d36b55e29ec",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/local-weather/meta.json"
         },
         {
@@ -419,9 +419,9 @@
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/local-weather/record-template.json"
         },
         {
-          "bytes": 863,
+          "bytes": 1351,
           "path": "widget.json",
-          "sha256": "7bfe868faf47f0667edbb43d82e6db80bcd2cade0a2704f930fa998ac24106bc",
+          "sha256": "de75af74be4265a2c3a56765b53ccc9ac3dffc5a7d81e60d1b5985a79e77b5e2",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/local-weather/widget.json"
         }
       ],
@@ -431,14 +431,14 @@
       "minimumRuntimeVersion": "1.0",
       "name": "Local Weather (Location)",
       "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/local-weather",
-      "summary": "Requires Runtime API 1.3. MET Norway forecasts with a saved-city fallback, response-aware cache and Celsius/Fahrenheit. Configure a city in Records & Configuration.",
+      "summary": "Requires Runtime API 1.7. MET Norway forecasts with a saved-city fallback, response-aware cache and Celsius/Fahrenheit. Choose a city in Settings.",
       "symbol": "cloud.sun.fill",
       "tags": [
         "weather",
         "location",
         "offline"
       ],
-      "version": "2.0.0"
+      "version": "2.1.0"
     },
     {
       "author": "ScriptWidget",
@@ -825,21 +825,21 @@
       "featured": true,
       "files": [
         {
-          "bytes": 21959,
+          "bytes": 22725,
           "path": "lib/weather.js",
-          "sha256": "c1d1fc15d5dc7f178464fc224f71dcd91da50bcd56a35205c733deadf469d0c4",
+          "sha256": "bb7d036c587014eb302a8da26e954857b66f7bb4edb77fd11526e7d1e8fddc8b",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/weather-now/lib/weather.js"
         },
         {
-          "bytes": 7065,
+          "bytes": 7377,
           "path": "main.jsx",
-          "sha256": "3163103561c8584bf39b85aecad44227c56d551d09e3697a4e379a8a8fecffc0",
+          "sha256": "55956724a7834add07fc36796d6c5b78f2c887deecd6689014feb910bada908c",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/weather-now/main.jsx"
         },
         {
-          "bytes": 303,
+          "bytes": 285,
           "path": "meta.json",
-          "sha256": "eb6783ebd77579b2ea4e18bdbe9d06216196310a0156f2b038c58ba107789a40",
+          "sha256": "02c4b8b015d28df08b8849005bcaca0b1506292e3ce1f191ca188d36b55e29ec",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/weather-now/meta.json"
         },
         {
@@ -855,9 +855,9 @@
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/weather-now/record-template.json"
         },
         {
-          "bytes": 856,
+          "bytes": 1344,
           "path": "widget.json",
-          "sha256": "6201bdb29ed0396eae16409e4ec12b4230f33485f78ef79890aec819b1282c4d",
+          "sha256": "87cbcd3b92027e6ffc71f8523be99490c20ba0e4d20426829702bf8d93f7c8df",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/weather-now/widget.json"
         }
       ],
@@ -867,14 +867,14 @@
       "minimumRuntimeVersion": "1.0",
       "name": "Weather Now (MET Norway)",
       "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/weather-now",
-      "summary": "Requires Runtime API 1.3. MET Norway forecasts with a saved-city fallback, response-aware cache and Celsius/Fahrenheit. Configure a city in Records & Configuration.",
+      "summary": "Requires Runtime API 1.7. MET Norway forecasts with a saved-city fallback, response-aware cache and Celsius/Fahrenheit. Choose a city in Settings.",
       "symbol": "cloud.sun.fill",
       "tags": [
         "weather",
         "location",
         "offline"
       ],
-      "version": "2.0.0"
+      "version": "2.1.0"
     },
     {
       "author": "ScriptWidget",

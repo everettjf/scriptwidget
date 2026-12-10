@@ -57,7 +57,7 @@
 - 每一项都有边界：键名格式、标题和文本长度、选项个数、数字范围、整体大小（比照现有 4 KiB 的配置上限）。声明不合法就整个包校验失败。
 - 设置只是数据，不改变权限和 `networkDomains`。`place` 存的是用户选的城市，不等于定位权限；`calendar` 只在包已声明 `calendar` 权限时可用。
 - 存储沿用 `recordTemplate.config.v1` 这条路和现有的有冲突检查的写入，备份恢复用 Record Backup 1 新增一种通用的 `settings` kind。
-- 已有的 14 种 kind 先不动；新小组件一律用 Settings 1.0。以后再把 Countdown、Weather 这类纯配置的 kind 逐个迁过来，迁移要单独计划。
+- 已有的 14 种 kind 先不动；新小组件一律用 Settings 1.0。以后再把 Countdown、Weather 这类纯配置的 kind 逐个迁过来，迁移要单独计划。——已单独计划并完成第一批，见 [旧配置表单迁到 Settings 1.0](settings-migration-plan.md)：Countdown、Weather（两个模板）、Health Card、Repository Stats 已迁移（模板 2.1.0，运行时 1.7，旧配置在 Apple 和 Android 上打开设置时搬一次）；Photo Card、Quick Launcher、Wallpaper Match 和七种有记录的 kind 留在原生表单。
 
 工作项：
 

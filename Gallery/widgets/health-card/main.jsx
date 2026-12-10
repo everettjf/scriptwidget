@@ -1,7 +1,8 @@
-// Read-only HealthKit card. Configure goals in Records & Configuration.
+// Read-only HealthKit card. Choose the metric and goals in the app's Settings form;
+// widget.json declares it under "settings" and $settings reads it.
 // Empty results never prove that read permission was granted or denied.
 // Shows one Health number (steps, active energy or heart rate) and a ring for its goal.
-// Try another metric or goal in Records & Configuration, or with a widget parameter such
+// Try another metric or goal in Settings, or with a widget parameter such
 // as {"metric":"energy","energyGoal":400}.
 // The Health API runs on iPhone and iPad, and on Android through Health Connect (no ring goals
 // or stand time); not on Mac, Windows or Linux.
@@ -10,11 +11,14 @@
 // $import runs another file of this package; lib/health.js defines `healthCard`.
 // It returns false when the file is missing.
 if (!$import("lib/health.js")) throw new Error("Install the complete Health Steps Ring template.");
-// The settings: defaults, then what the app saved in $storage, then the widget parameter
-// ($getenv("widget-param"), a text you set on each widget you place).
+// The settings: $settings, then the widget parameter ($getenv("widget-param"), a text you
+// set on each widget you place). A copy set up in an older version of the app kept its goals
+// under "recordTemplate.config.v1"; they are used until "settings.v1" is saved, and the app
+// moves them over when it opens Settings.
 const config = healthCard.options(
-  $storage.getString("recordTemplate.config.v1"),
+  $storage.keys().includes("settings.v1") ? "" : $storage.getString("recordTemplate.config.v1"),
   $getenv("widget-param"),
+  $settings,
 );
 // Read the number. "timeline-is-projection" is "true" when the script runs for a future
 // timeline entry; Health is not asked then.

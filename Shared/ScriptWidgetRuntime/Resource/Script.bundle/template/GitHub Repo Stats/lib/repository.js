@@ -33,14 +33,25 @@ var repositoryStats = (() => {
       !validRepository(value.repository) ||
       !["blue", "green", "rose"].includes(value.accent)
     )
-      throw new Error("Choose a public owner/repository and an accent in Records & Configuration.");
+      throw new Error("Enter a public repository as owner/name in Settings, and choose an accent.");
     return value;
   }
-  // Work out the settings: the defaults, then the configuration saved by Records &
-  // Configuration (`raw`), then the widget parameter. The parameter is owner/name, or JSON
-  // such as {"repository":"owner/name","accent":"green"}.
-  function options(raw, parameter) {
-    let result = { ...defaults };
+  // The values chosen in the app's Settings form ($settings). Spaces around the name are
+  // dropped; anything that is not owner/name is reported by validate().
+  function fromSettings(settings) {
+    const chosen = settings || {};
+    return {
+      repository:
+        typeof chosen.repository === "string" ? chosen.repository.trim() : defaults.repository,
+      accent: ["blue", "green", "rose"].includes(chosen.accent) ? chosen.accent : defaults.accent,
+    };
+  }
+  // Work out the settings: $settings (`settings`), then the widget parameter. The parameter
+  // is owner/name, or JSON such as {"repository":"owner/name","accent":"green"}. `raw` is the
+  // configuration an older version of the app saved in storage ("" when there is none); it
+  // is used instead of `settings` until the app has moved it into Settings.
+  function options(raw, parameter, settings) {
+    let result = fromSettings(settings);
     if (raw !== null && raw !== undefined && raw !== "") {
       if (typeof raw !== "string" || raw.length > 4096)
         throw new Error("Invalid repository configuration.");

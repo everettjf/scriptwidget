@@ -1,4 +1,5 @@
-// Public counts only. Configure owner/repository and accent in Records & Configuration.
+// Public counts only. Choose owner/repository and accent in the app's Settings form;
+// widget.json declares it under "settings" and $settings reads it.
 // Shows the stars, forks and open issues of a public GitHub repository, and a star trend
 // in the large size. Try another repository: write owner/name in the widget parameter.
 // widget.json must declare the permission "network" with the host api.github.com, and
@@ -8,11 +9,14 @@
 // It returns false when the file is missing.
 if (!$import("lib/repository.js"))
   throw new Error("Install the complete GitHub Repo Stats template.");
-// The settings: defaults, then what the app saved in $storage, then the widget parameter
-// ($getenv("widget-param"), a text you set on each widget you place).
+// The settings: $settings, then the widget parameter ($getenv("widget-param"), a text you
+// set on each widget you place). A copy set up in an older version of the app kept its
+// choices under "recordTemplate.config.v1"; they are used until "settings.v1" is saved, and
+// the app moves them over when it opens Settings.
 const config = repositoryStats.options(
-  $storage.getString("recordTemplate.config.v1"),
+  $storage.keys().includes("settings.v1") ? "" : $storage.getString("recordTemplate.config.v1"),
   $getenv("widget-param"),
+  $settings,
 );
 // Read the counts: from GitHub when the saved copy is due for a refresh, else from $storage.
 // "timeline-is-projection" is "true" when the script runs for a future timeline entry;

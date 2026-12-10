@@ -20,25 +20,44 @@ var localWeather = (() => {
     return (
       keys(value) === "city,latitude,longitude,unit,useLocation" &&
       typeof value.city === "string" &&
-      value.city.length <= 60 &&
+      Array.from(value.city).length <= 80 &&
       numeric(value.latitude, -90, 90) &&
       numeric(value.longitude, -180, 180) &&
       typeof value.useLocation === "boolean" &&
       ["c", "f"].includes(value.unit)
     );
   }
-  // Work out the settings: the defaults, then the configuration saved by Records &
-  // Configuration (`raw`), then the widget parameter: JSON, or latitude,longitude,City.
-  function options(raw, parameter) {
-    let value = { ...defaults };
+  // The values chosen in the app's Settings form ($settings). `city` is a place,
+  // { name, latitude, longitude }, or null before one is chosen.
+  function fromSettings(settings) {
+    const chosen = settings || {},
+      place = chosen.city;
+    const picked =
+      place &&
+      typeof place.name === "string" &&
+      place.name.trim() !== "" &&
+      numeric(place.latitude, -90, 90) &&
+      numeric(place.longitude, -180, 180);
+    return {
+      city: picked ? place.name : "",
+      latitude: picked ? place.latitude : 0,
+      longitude: picked ? place.longitude : 0,
+      useLocation: chosen.useLocation !== false,
+      unit: chosen.unit === "f" ? "f" : "c",
+    };
+  }
+  // Work out the settings: $settings (`settings`), then the widget parameter: JSON, or
+  // latitude,longitude,City. `raw` is the configuration an older version of the app saved
+  // in storage ("" when there is none); it is used instead of `settings` until the app has
+  // moved it into Settings.
+  function options(raw, parameter, settings) {
+    let value = fromSettings(settings);
     if (raw !== "") {
       let state;
       try {
         state = JSON.parse(raw);
       } catch (_) {
-        throw new Error(
-          "Saved weather settings are invalid. Open Records & Configuration to repair them.",
-        );
+        throw new Error("Saved weather settings are invalid. Save them again in Settings.");
       }
       if (
         typeof raw !== "string" ||
@@ -49,9 +68,7 @@ var localWeather = (() => {
         state.kind !== "weather" ||
         !validOptions(state.values)
       )
-        throw new Error(
-          "Saved weather settings are invalid. Open Records & Configuration to repair them.",
-        );
+        throw new Error("Saved weather settings are invalid. Save them again in Settings.");
       value = state.values;
     }
     parameter = (parameter || "").trim();
@@ -92,7 +109,7 @@ var localWeather = (() => {
     }
     if (!validOptions(value))
       throw new Error(
-        "Choose valid coordinates, a city label up to 60 characters and Celsius or Fahrenheit.",
+        "Choose valid coordinates, a city label up to 80 characters and Celsius or Fahrenheit.",
       );
     return value;
   }
@@ -392,7 +409,7 @@ var localWeather = (() => {
       return {
         available: false,
         title: "Choose a saved city",
-        hint: "Open Records & Configuration. Location is optional.",
+        hint: "Choose a city in Settings. Location is optional.",
       };
     place.key ??= placeKey(place.source, place.latitude, place.longitude);
     if (place.source === "location" && !locationAllowed()) {
