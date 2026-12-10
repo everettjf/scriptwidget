@@ -2,9 +2,9 @@
   "formatVersion": 2,
   "id": "app.scriptwidget.template.countdown",
   "name": "Countdown",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "runtimeVersion": "1.0",
-  "minimumRuntimeVersion": "1.3",
+  "minimumRuntimeVersion": "1.7",
   "entry": "main.jsx",
   "supportedFamilies": [
     "systemSmall",
@@ -24,5 +24,46 @@
     "dailyTimes": [
       "00:00"
     ]
-  }
+  },
+  "settings": [
+    {
+      "key": "title",
+      "type": "text",
+      "title": "Event",
+      "maxLength": 40,
+      "placeholder": "Your next moment",
+      "default": "Your next moment"
+    },
+    {
+      "key": "targetDate",
+      "type": "date",
+      "title": "Date"
+    },
+    {
+      "key": "repeatYearly",
+      "type": "toggle",
+      "title": "Repeat every year",
+      "default": false
+    },
+    {
+      "key": "accent",
+      "type": "choice",
+      "title": "Accent",
+      "options": [
+        {
+          "value": "blue",
+          "title": "Blue"
+        },
+        {
+          "value": "rose",
+          "title": "Rose"
+        },
+        {
+          "value": "green",
+          "title": "Green"
+        }
+      ],
+      "default": "blue"
+    }
+  ]
 }

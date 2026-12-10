@@ -18,14 +18,30 @@ var healthCard = (() => {
       value.energyGoal < 1 ||
       value.energyGoal > 10000
     )
-      throw new Error("Choose a metric and valid goals in Records & Configuration.");
+      throw new Error("Choose a metric and valid goals in Settings.");
     return value;
   }
-  // Work out the settings: the defaults, then the configuration saved by Records &
-  // Configuration (`raw`), then the widget parameter, which is JSON such as
-  // {"metric":"heart"}.
-  function options(raw, parameter) {
-    let result = { ...defaults };
+  // A goal from the Settings form: a whole number from 1 to `maximum`. The form's slider
+  // starts at 0, which counts as 1.
+  const goal = (value, fallback, maximum) =>
+    typeof value === "number" && Number.isFinite(value)
+      ? Math.min(maximum, Math.max(1, Math.round(value)))
+      : fallback;
+  // The values chosen in the app's Settings form ($settings).
+  function fromSettings(settings) {
+    const chosen = settings || {};
+    return {
+      metric: ["steps", "energy", "heart"].includes(chosen.metric) ? chosen.metric : "steps",
+      stepsGoal: goal(chosen.stepsGoal, defaults.stepsGoal, 100000),
+      energyGoal: goal(chosen.energyGoal, defaults.energyGoal, 10000),
+    };
+  }
+  // Work out the settings: $settings (`settings`), then the widget parameter, which is JSON
+  // such as {"metric":"heart"}. `raw` is the configuration an older version of the app saved
+  // in storage ("" when there is none); it is used instead of `settings` until the app has
+  // moved it into Settings.
+  function options(raw, parameter, settings) {
+    let result = fromSettings(settings);
     if (raw !== null && raw !== undefined && raw !== "") {
       if (typeof raw !== "string" || raw.length > 4096)
         throw new Error("Invalid saved health configuration.");

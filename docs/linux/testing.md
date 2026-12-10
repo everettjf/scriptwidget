@@ -811,3 +811,5 @@ swift Tools/ScriptWidgetPreview/Scripts/contact-sheets.swift Resource/WidgetDemo
 2026-12-10，Bluetooth Capsule：在 Apple silicon Mac 上重建共用 JS 后跑 `cargo test --locked --workspace`，904 个通过、0 个失败，加入 REVIEWED。测试环境里没有配件，画出来的是“Not available on this device.”。没有在 Linux 机器上读真实配件。
 
 2026-12-10，Audio Capsule 模板和 parity prelude 补的 `$system.supports`、`$system.audioOutput` 固定值：在 Apple silicon Mac 上重建共用 JS 后跑 `cargo test --locked -p sw-render --test corpus` 通过（142 个包），Audio Capsule 加入 REVIEWED，看过中号的图。没有跑整个 workspace，没有在 Omarchy 上看过。
+
+2026-12-10，Countdown、两个天气模板、Health Steps Ring、GitHub Repo Stats 改用 Settings 1.0（见 [Settings migration](../settings-migration-plan.md)）：在 Apple silicon Mac 上重建共用 JS 后跑 `cargo test --locked --workspace`，904 个通过、0 个失败、2 个忽略。Linux 没有旧配置表单，也不做迁移；这几个模板没有设置表单时用声明的默认值。没有在 Omarchy 上看过。

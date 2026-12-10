@@ -171,3 +171,5 @@ On 10 December 2026, System Capsule 1.1.0 (CPU and network facts and a CPU gauge
 On 10 December 2026, Bluetooth Capsule (runtime 1.9, `bluetooth` permission): after `build-shared-js.mjs`, `ParityTest` and `RenderTest` passed on the `emulator-5554` emulator. The emulator has no input device with a battery, so no real accessory was read.
 
 On 10 December 2026, the Audio Capsule template was added to the Gallery and the parity corpus. Android code did not change; `RenderTest` and the other Android suites were not run for it.
+
+On 10 December 2026, the move of Countdown, the two weather templates, Health Steps Ring and GitHub Repo Stats to Settings 1.0 (`LegacySettingsMigration`, see [Settings migration](../settings-migration-plan.md)): after `build-shared-js.mjs`, `./gradlew :core:testDebugUnitTest :app:testPlayDebugUnitTest :app:testFossDebugUnitTest :app:assembleDebug` passed on an Apple silicon Mac (569 JVM tests, 0 failures, including the new `LegacySettingsMigrationTest`). The instrumented suites were not run, and the settings card of a migrated widget was not opened on a device or emulator.

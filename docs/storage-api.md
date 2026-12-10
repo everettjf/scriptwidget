@@ -281,6 +281,8 @@ No script contents, widget names, file paths, personal records, network payloads
 
 ## Countdown configuration
 
+Countdown 2.1.0 declares Settings 1.0 instead: the app shows **Settings**, not Records & Configuration, for it and moves a saved `recordTemplate.config.v1` into `settings.v1` once. The same applies to the weather templates, Health Steps Ring and GitHub Repo Stats. Older copies keep the native form described here. See [Settings migration](settings-migration-plan.md).
+
 The bundled Countdown package adds a configuration-only `countdown` kind to Record Backup 1. Its sole managed key is `recordTemplate.config.v1`; the values are `title`, `targetDate`, `repeatYearly` and `accent`. The native configuration form saves through the same bound owner and conflict-checked transaction as record templates. It provides a Gregorian date picker and preserves configuration through backup/restore. Countdown has no daily history keys or fake record entries. Older app versions that do not recognize this kind reject its backup rather than interpreting it as another template.
 
 Calendar-only dates count calendar days across daylight-saving changes. Yearly February 29 events wait for the next leap year. The existing `YYYY-MM-DD Event` and `YYYY-MM-DDTHH:mm:ss Event` parameters remain supported, with invalid dates and nonexistent local times reported explicitly. Per-instance parameters override saved defaults without writing them. The template README documents formatting and WidgetKit scheduling limits.

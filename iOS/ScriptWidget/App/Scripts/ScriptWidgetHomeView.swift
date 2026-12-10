@@ -317,7 +317,7 @@ struct ScriptWidgetHomeView: View {
                             if item.package.readManifest()?.permissions.contains(.icloud) == true {
                                 Button("iCloud Data", systemImage: "icloud") { selectedCloudItem = item }
                             }
-                            if (try? ScriptWidgetRecordKind.load(package: item.package)) != nil {
+                            if ScriptWidgetRecordKind.offersRecords(for: item.package) {
                                 Button { selectedRecordItem = item } label: { Label("Records & Configuration", systemImage: "list.bullet.rectangle") }
                             }
                             Button { duplicate(item) } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
@@ -326,7 +326,7 @@ struct ScriptWidgetHomeView: View {
                             if ScriptWidgetSettingsView.isAvailable(for: item.package) {
                                 Button { selectedSettingsItem = item } label: { Label("Settings", systemImage: "slider.horizontal.3") }.tint(.indigo)
                             }
-                            if (try? ScriptWidgetRecordKind.load(package: item.package)) != nil {
+                            if ScriptWidgetRecordKind.offersRecords(for: item.package) {
                                 Button { selectedRecordItem = item } label: { Label("Records", systemImage: "list.bullet.rectangle") }.tint(.teal)
                             }
                         }

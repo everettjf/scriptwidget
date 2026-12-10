@@ -7008,3 +7008,176 @@ final class DiagnosticLogTests: XCTestCase {
         XCTAssertEqual(Set(events.compactMap { $0.payload.facts.actualInode }).count, 100)
     }
 }
+
+/// Settings 1.0 migration of the configuration-only record kinds; see docs/settings-migration-plan.md.
+final class SettingsMigrationTests: XCTestCase {
+    private var directories: [URL] = []
+
+    override func tearDown() {
+        for directory in directories { try? FileManager.default.removeItem(at: directory) }
+        directories = []
+        super.tearDown()
+    }
+
+    /// A writable copy of a bundled template, as an installed widget would be.
+    private func install(_ template: String) throws -> ScriptWidgetPackage {
+        let bundle = try XCTUnwrap(Bundle.main.url(forResource: "Script", withExtension: "bundle"))
+        let directory = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+            .appendingPathComponent("SettingsMigration-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.copyItem(at: bundle.appendingPathComponent("template/" + template), to: directory)
+        directories.append(directory)
+        return ScriptWidgetPackage(path: directory, readonly: false)
+    }
+
+    private func legacy(_ kind: String, _ values: [String: Any]) throws -> String {
+        let data = try JSONSerialization.data(withJSONObject: ["version": 1, "kind": kind, "values": values], options: [.sortedKeys])
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    private func store(_ package: ScriptWidgetPackage, _ memory: ScriptWidgetPreviewStorageBackend, _ namespace: String) throws -> ScriptWidgetSettingsStore {
+        try ScriptWidgetSettingsStore(package: package, container: nil, defaults: memory, namespace: namespace)
+    }
+
+    func testCountdownConfigurationMigratesOnceAndResetDoesNotBringItBack() throws {
+        let package = try install("Countdown")
+        let namespace = "script.Countdown.", memory = ScriptWidgetPreviewStorageBackend(namespace: namespace)
+        let text = try legacy("countdown", ["title": "Lisbon", "targetDate": "2027-05-04", "repeatYearly": true, "accent": "rose"])
+        try memory.writeValue(text, forKey: namespace + "recordTemplate.config.v1")
+        let settings = try store(package, memory, namespace)
+
+        XCTAssertEqual(try settings.migrateLegacyConfiguration(), .migrated(dropped: []))
+        let values = try settings.read()
+        XCTAssertEqual(values["title"] as? String, "Lisbon")
+        XCTAssertEqual(values["targetDate"] as? String, "2027-05-04")
+        XCTAssertEqual(values["repeatYearly"] as? Bool, true)
+        XCTAssertEqual(values["accent"] as? String, "rose")
+        XCTAssertNil(try memory.readValue(forKey: namespace + "recordTemplate.config.v1"))
+        XCTAssertEqual(try memory.readValue(forKey: namespace + ScriptWidgetSettingsMigration.preservedKey) as? String, text)
+        let record = try XCTUnwrap(memory.readValue(forKey: namespace + "settings.v1") as? Data)
+
+        // Idempotent: a second run changes nothing.
+        XCTAssertEqual(try settings.migrateLegacyConfiguration(), .nothingToMigrate)
+        XCTAssertEqual(try memory.readValue(forKey: namespace + "settings.v1") as? Data, record)
+
+        // Reset to Defaults stays reset; the old configuration is not migrated again.
+        try settings.reset()
+        XCTAssertEqual(try settings.migrateLegacyConfiguration(), .nothingToMigrate)
+        XCTAssertEqual(try settings.read()["title"] as? String, "Your next moment")
+        XCTAssertTrue(try settings.read()["targetDate"] is NSNull)
+    }
+
+    func testMalformedLegacyConfigurationIsLeftUntouched() throws {
+        let package = try install("Countdown")
+        let namespace = "script.Countdown.", memory = ScriptWidgetPreviewStorageBackend(namespace: namespace)
+        let settings = try store(package, memory, namespace)
+        let malformed: [Any] = [
+            "not json",
+            try legacy("countdown", ["title": "Trip", "targetDate": "2027-02-30", "repeatYearly": false, "accent": "blue"]),
+            try legacy("countdown", ["title": "Trip", "targetDate": "", "repeatYearly": false, "accent": "red"]),
+            try legacy("countdown", ["title": "Trip", "targetDate": "", "repeatYearly": false, "accent": "blue", "extra": 1]),
+            try legacy("weather", ["city": "", "latitude": 0, "longitude": 0, "useLocation": true, "unit": "c"]),
+            #"{"version":2,"kind":"countdown","values":{"title":"Trip","targetDate":"","repeatYearly":false,"accent":"blue"}}"#,
+            Data("{}".utf8),
+            String(repeating: "x", count: 5000),
+        ]
+        for value in malformed {
+            try memory.writeValue(value, forKey: namespace + "recordTemplate.config.v1")
+            XCTAssertEqual(try settings.migrateLegacyConfiguration(), .malformed, "\(value)")
+            XCTAssertNil(try memory.readValue(forKey: namespace + "settings.v1"))
+            XCTAssertNil(try memory.readValue(forKey: namespace + ScriptWidgetSettingsMigration.preservedKey))
+            XCTAssertNotNil(try memory.readValue(forKey: namespace + "recordTemplate.config.v1"), "the saved text is kept")
+            XCTAssertEqual(try settings.read()["accent"] as? String, "blue", "the form shows the defaults")
+        }
+    }
+
+    func testValuesOutsideTheSettingsDeclarationAreDroppedNotGuessed() throws {
+        let package = try install("Countdown")
+        let namespace = "script.Countdown.", memory = ScriptWidgetPreviewStorageBackend(namespace: namespace)
+        // Valid for the old form (1970–9999) but outside the Settings date range (1900–2200).
+        let text = try legacy("countdown", ["title": "Far away", "targetDate": "2300-01-01", "repeatYearly": false, "accent": "green"])
+        try memory.writeValue(text, forKey: namespace + "recordTemplate.config.v1")
+        let settings = try store(package, memory, namespace)
+        XCTAssertEqual(try settings.migrateLegacyConfiguration(), .migrated(dropped: ["targetDate"]))
+        let values = try settings.read()
+        XCTAssertEqual(values["title"] as? String, "Far away")
+        XCTAssertEqual(values["accent"] as? String, "green")
+        XCTAssertTrue(values["targetDate"] is NSNull)
+        XCTAssertEqual(try memory.readValue(forKey: namespace + ScriptWidgetSettingsMigration.preservedKey) as? String, text,
+                       "the dropped date stays in the preserved text")
+    }
+
+    func testWeatherHealthAndRepositoryMappings() throws {
+        let cases: [(String, String, [String: Any], [String: Any])] = [
+            ("Local Weather (Location)", "weather",
+             ["city": "Oslo", "latitude": 59.91, "longitude": 10.75, "useLocation": false, "unit": "f"],
+             ["useLocation": false, "unit": "f"]),
+            ("Weather Now (MET Norway)", "weather",
+             ["city": " ", "latitude": 12.5, "longitude": 3.25, "useLocation": true, "unit": "c"],
+             ["useLocation": true, "unit": "c"]),
+            ("Health Steps Ring", "healthCard", ["metric": "energy", "stepsGoal": 12000, "energyGoal": 650],
+             ["metric": "energy", "stepsGoal": 12000, "energyGoal": 650]),
+            ("GitHub Repo Stats", "repoStats", ["repository": "apple/swift", "accent": "green"],
+             ["repository": "apple/swift", "accent": "green"]),
+        ]
+        for (template, kind, saved, expected) in cases {
+            let package = try install(template)
+            let namespace = "script.T.", memory = ScriptWidgetPreviewStorageBackend(namespace: namespace)
+            try memory.writeValue(try legacy(kind, saved), forKey: namespace + "recordTemplate.config.v1")
+            let settings = try store(package, memory, namespace)
+            XCTAssertEqual(try settings.migrateLegacyConfiguration(), .migrated(dropped: []), template)
+            let values = try settings.read()
+            for (key, value) in expected {
+                XCTAssertEqual(values[key] as? NSObject, value as? NSObject, "\(template).\(key)")
+            }
+            if kind == "weather" {
+                let city = values["city"] as? [String: Any]
+                if (saved["city"] as? String)?.trimmingCharacters(in: .whitespaces).isEmpty == false {
+                    XCTAssertEqual(city?["name"] as? String, "Oslo")
+                    XCTAssertEqual(city?["latitude"] as? Double, 59.91)
+                    XCTAssertEqual(city?["longitude"] as? Double, 10.75)
+                } else {
+                    XCTAssertTrue(values["city"] is NSNull, "an empty city label means no saved city")
+                }
+            }
+        }
+    }
+
+    func testSavedSettingsWinAndTheLegacyValueIsOnlyMovedAside() throws {
+        let package = try install("Health Steps Ring")
+        let namespace = "script.Health.", memory = ScriptWidgetPreviewStorageBackend(namespace: namespace)
+        let settings = try store(package, memory, namespace)
+        try settings.save(["metric": "heart", "stepsGoal": 5000, "energyGoal": 300])
+        let text = try legacy("healthCard", ["metric": "steps", "stepsGoal": 9000, "energyGoal": 400])
+        try memory.writeValue(text, forKey: namespace + "recordTemplate.config.v1")
+        XCTAssertEqual(try settings.migrateLegacyConfiguration(), .superseded)
+        XCTAssertEqual(try settings.read()["metric"] as? String, "heart")
+        XCTAssertEqual(try memory.readValue(forKey: namespace + ScriptWidgetSettingsMigration.preservedKey) as? String, text)
+        XCTAssertNil(try memory.readValue(forKey: namespace + "recordTemplate.config.v1"))
+    }
+
+    func testRecordsFormIsRetiredOnlyForMigratedPackagesThatDeclareSettings() throws {
+        for template in ["Countdown", "Local Weather (Location)", "Weather Now (MET Norway)", "Health Steps Ring", "GitHub Repo Stats"] {
+            let package = try install(template)
+            XCTAssertTrue(ScriptWidgetSettingsMigration.appliesTo(package), template)
+            XCTAssertFalse(ScriptWidgetRecordKind.offersRecords(for: package), template)
+            XCTAssertTrue(ScriptWidgetSettingsView.isAvailable(for: package), template)
+            // An older copy without settings keeps its native form and is never migrated.
+            let manifestURL = package.path.appendingPathComponent("widget.json")
+            var manifest = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: manifestURL)) as? [String: Any])
+            manifest.removeValue(forKey: "settings")
+            manifest["minimumRuntimeVersion"] = "1.3"
+            try JSONSerialization.data(withJSONObject: manifest).write(to: manifestURL)
+            let old = ScriptWidgetPackage(path: package.path, readonly: false)
+            XCTAssertFalse(ScriptWidgetSettingsMigration.appliesTo(old), template)
+            XCTAssertTrue(ScriptWidgetRecordKind.offersRecords(for: old), template)
+        }
+        // Kinds that hold records, or need photos or link lists, stay native.
+        for template in ["Hydration Goal", "Mood Check-in", "Packing Checklist", "Habit Streak Tracker", "Habit Heatmap",
+                         "Plant Care", "Pocket Pet", "Photo Card", "Quick Launcher", "Wallpaper Match"] {
+            let package = try install(template)
+            XCTAssertFalse(ScriptWidgetSettingsMigration.appliesTo(package), template)
+            XCTAssertTrue(ScriptWidgetRecordKind.offersRecords(for: package), template)
+        }
+        XCTAssertNil(ScriptWidgetSettingsMigration.settingsValues(kind: .hydration, legacy: try legacy("hydration", ["goal": 8, "glassML": 250])))
+    }
+}

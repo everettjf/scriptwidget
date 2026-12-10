@@ -1,4 +1,5 @@
-// Save a city in Records & Configuration; it is used when location is unavailable.
+// Choose a city in the app's Settings form; it is used when location is unavailable.
+// widget.json declares the form under "settings" and $settings reads it.
 // Optional instance parameter: latitude,longitude,City or JSON weather settings.
 // Forecast data: MET Norway (CC BY 4.0). No API key; Expires/conditional requests
 // and a bounded four-place cache reduce traffic. No exact refresh guarantee.
@@ -13,11 +14,14 @@
 // It returns false when the file is missing.
 if (!$import("lib/weather.js"))
   throw new Error("Install the complete weather template, including lib/weather.js.");
-// The settings: defaults, then what the app saved in $storage, then the widget parameter
-// ($getenv("widget-param"), a text you set on each widget you place).
+// The settings: $settings, then the widget parameter ($getenv("widget-param"), a text you
+// set on each widget you place). A copy set up in an older version of the app kept its city
+// under "recordTemplate.config.v1"; it is used until "settings.v1" is saved, and the app
+// moves it over when it opens Settings.
 const config = localWeather.options(
-  $storage.getString("recordTemplate.config.v1"),
+  $storage.keys().includes("settings.v1") ? "" : $storage.getString("recordTemplate.config.v1"),
   $getenv("widget-param"),
+  $settings,
 );
 // Read the forecast: from MET Norway when the saved copy is due for a refresh, else from
 // $storage. "timeline-is-projection" is "true" when the script runs for a future timeline

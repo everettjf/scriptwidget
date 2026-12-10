@@ -216,7 +216,7 @@ fun DetailScreen(navigation: NavController, name: String) {
                 runCatching { forkPackage(item, record) }
                     .onSuccess { copy -> navigation.navigate("package/${Uri.encode(copy.name)}") { popUpTo("home") }; navigation.navigate("editor/${Uri.encode(copy.name)}") }
                     .onFailure { Toast.makeText(context, it.message ?: "Could not duplicate", Toast.LENGTH_LONG).show() }
-            })
+            }, files = item.files)
             // A parameter is passed to the script as $getenv("widget-param"); most widgets do not read one.
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { advanced = !advanced }.padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -62,6 +62,10 @@ At the bottom of the form, **Edit Code** makes a copy of the widget with the val
 - Its storage starts empty apart from `settings.v1`; records, toggle states and other `$storage` keys of the original are not copied.
 - Changing either one later does not change the other.
 
+## Templates that used Records & Configuration
+
+Countdown, Local Weather (Location), Weather Now (MET Norway), Health Steps Ring and GitHub Repo Stats declare settings from version 2.1.0. On iPhone, iPad, Mac and Android, opening **Settings** for such a widget moves what Records & Configuration saved under `recordTemplate.config.v1` into `settings.v1` once; the original text is kept under `recordTemplate.config.v1.migrated`. A value the settings do not accept reads as its default, and a saved configuration that cannot be read is left as it is. Until settings are saved, these scripts still read the old configuration. Older copies without `settings` keep Records & Configuration. Details: [Settings migration](settings-migration-plan.md).
+
 ## What settings do not do
 
 Settings are data. They do not grant permissions or network hosts: a `place` is the city the person picked, not location access, and a `calendar` setting needs the package's own `calendar` permission. Saved values are not sent anywhere and are not part of a package export.

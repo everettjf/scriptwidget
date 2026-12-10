@@ -1,5 +1,5 @@
 {
-  "description": "MET Norway forecasts with a saved-city fallback, response-aware cache and Celsius/Fahrenheit. Configure a city in Records & Configuration.",
+  "description": "MET Norway forecasts with a saved-city fallback, response-aware cache and Celsius/Fahrenheit. Choose a city in Settings.",
   "category": "weather",
   "tags": [
     "weather",

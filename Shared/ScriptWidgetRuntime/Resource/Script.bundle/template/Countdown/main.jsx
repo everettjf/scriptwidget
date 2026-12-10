@@ -1,5 +1,6 @@
-// Save defaults in Records & Configuration. Each widget's parameter can override
-// them: 2027-01-01 New Year, 2027-01-01T12:30:00 Flight, or JSON settings.
+// Choose the event, date, yearly repeat and accent in the app's Settings form; widget.json
+// declares them under "settings" and $settings reads them. Each widget's parameter can
+// override them: 2027-01-01 New Year, 2027-01-01T12:30:00 Flight, or JSON settings.
 // Calendar dates follow the device's local Gregorian date. WidgetKit schedules
 // updates; this is not a continuously ticking timer.
 // widget.json declares the "storage" permission, and a timeline with dailyTimes
@@ -10,10 +11,13 @@
 // lib/countdown.js defines the global CountdownCalendar used below.
 if (!$import("lib/countdown.js"))
   throw new Error("Install the complete Countdown template, including lib/countdown.js.");
-// Read the settings: the saved defaults from $storage, then the widget's parameter.
+// Read the settings: $settings, then the widget's parameter. A copy set up in an older
+// version of the app kept its choices under "recordTemplate.config.v1"; they are used until
+// "settings.v1" is saved, and the app moves them over when it opens Settings.
 const settings = CountdownCalendar.configuration(
-  $storage.getString("recordTemplate.config.v1"),
+  $storage.keys().includes("settings.v1") ? "" : $storage.getString("recordTemplate.config.v1"),
   $getenv("widget-param"),
+  $settings,
 );
 // Work out the texts to show. "timeline-date" is the date this entry is drawn for;
 // the current time is used when it is not set.

@@ -56,6 +56,17 @@ struct ScriptWidgetSettingsStore {
         return try Self(package: package, container: container, defaults: ScriptWidgetLegacyStorageBackend(defaults, container: container), namespace: "script.\(package.name).")
     }
 
+    /// Moves a configuration saved by Records & Configuration into `settings.v1`
+    /// once, for the record kinds that now declare settings. Safe to call every time.
+    @discardableResult
+    func migrateLegacyConfiguration() throws -> ScriptWidgetSettingsMigration.Outcome {
+        guard ScriptWidgetSettingsMigration.appliesTo(package), let kind = try? ScriptWidgetRecordKind.load(package: package) else {
+            return .notApplicable
+        }
+        return try ScriptWidgetSettingsMigration.migrate(kind: kind, declarations: declarations, container: container,
+                                                         defaults: defaults, namespace: namespace)
+    }
+
     /// The values `$settings` would show now.
     func read() throws -> [String: Any] {
         _ = defaults.synchronize()
@@ -100,7 +111,9 @@ enum ScriptWidgetFork {
         guard result.0 else { return .failure(ScriptWidgetForkError(errorDescription: result.1)) }
         let copy = sharedScriptManager.getScriptPackage(packageName: result.1)
         if ScriptWidgetSettingsView.isAvailable(for: package) {
-            let carried = values ?? (try? ScriptWidgetSettingsStore.live(package: package).read())
+            let source = try? ScriptWidgetSettingsStore.live(package: package)
+            if values == nil { _ = try? source?.migrateLegacyConfiguration() }
+            let carried = values ?? (try? source?.read())
             if let carried, let store = try? ScriptWidgetSettingsStore.live(package: copy) {
                 try? store.save(carried)
             }
@@ -130,6 +143,8 @@ final class ScriptWidgetSettingsModel: ObservableObject {
             let store = try ScriptWidgetSettingsStore.live(package: package)
             self.store = store
             declarations = store.declarations
+            // A malformed old configuration is left as it is; the form shows the defaults.
+            _ = try? store.migrateLegacyConfiguration()
             values = try store.read()
             message = nil
         } catch {
