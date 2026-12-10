@@ -1,0 +1,21 @@
+{
+  "formatVersion": 2,
+  "id": "app.scriptwidget.template.agenda-capsule",
+  "name": "Agenda Capsule",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.7",
+  "entry": "main.jsx",
+  "supportedFamilies": ["systemSmall", "systemMedium"],
+  "permissions": ["calendar"],
+  "networkDomains": [],
+  "description": "Your next event today, with a capsule that fills up as the day's events pass.",
+  "category": "productivity",
+  "tags": ["calendar", "events", "agenda", "capsule"],
+  "icon": "calendar.badge.clock",
+  "preview": "preview.png",
+  "settings": [
+    { "key": "calendar", "type": "calendar", "title": "Calendar (empty for all)" },
+    { "key": "color", "type": "color", "title": "Liquid color", "default": "#BF5AF2" }
+  ]
+}

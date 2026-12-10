@@ -1,0 +1,13 @@
+{
+  "description": "The time, with a capsule that fills up as the day goes by and a second city. Pick a second city and the color in Settings.",
+  "category": "time",
+  "tags": [
+    "clock",
+    "time",
+    "world clock",
+    "capsule"
+  ],
+  "difficulty": "beginner",
+  "icon": "clock",
+  "featured": true
+}

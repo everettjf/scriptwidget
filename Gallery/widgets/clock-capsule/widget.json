@@ -1,0 +1,39 @@
+{
+  "formatVersion": 2,
+  "id": "app.scriptwidget.template.clock-capsule",
+  "name": "Clock Capsule",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.7",
+  "timeline": { "dailyTimes": ["00:00", "06:00", "12:00", "18:00"] },
+  "entry": "main.jsx",
+  "supportedFamilies": ["systemSmall", "systemMedium"],
+  "permissions": [],
+  "networkDomains": [],
+  "description": "The time, with a capsule that fills up as the day goes by and a second city.",
+  "category": "time",
+  "tags": ["clock", "time", "world clock", "capsule"],
+  "icon": "clock",
+  "preview": "preview.png",
+  "settings": [
+    {
+      "key": "city",
+      "type": "choice",
+      "title": "Second city",
+      "options": [
+        { "value": "none", "title": "None" },
+        { "value": "America/Los_Angeles", "title": "Los Angeles" },
+        { "value": "America/New_York", "title": "New York" },
+        { "value": "Europe/London", "title": "London" },
+        { "value": "Europe/Paris", "title": "Paris" },
+        { "value": "Asia/Dubai", "title": "Dubai" },
+        { "value": "Asia/Kolkata", "title": "Mumbai" },
+        { "value": "Asia/Shanghai", "title": "Shanghai" },
+        { "value": "Asia/Tokyo", "title": "Tokyo" },
+        { "value": "Australia/Sydney", "title": "Sydney" }
+      ],
+      "default": "Europe/London"
+    },
+    { "key": "color", "type": "color", "title": "Liquid color", "default": "#64D2FF" }
+  ]
+}

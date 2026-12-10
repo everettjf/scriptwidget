@@ -1,0 +1,13 @@
+{
+  "description": "Today's date and this week, with a capsule that fills up as the week goes by. Pick the first day of the week and the color in Settings.",
+  "category": "time",
+  "tags": [
+    "calendar",
+    "week",
+    "date",
+    "capsule"
+  ],
+  "difficulty": "beginner",
+  "icon": "calendar",
+  "featured": true
+}

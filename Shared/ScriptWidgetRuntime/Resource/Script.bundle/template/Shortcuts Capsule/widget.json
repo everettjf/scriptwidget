@@ -1,0 +1,23 @@
+{
+  "formatVersion": 2,
+  "id": "app.scriptwidget.template.shortcuts-capsule",
+  "name": "Shortcuts Capsule",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.7",
+  "entry": "main.jsx",
+  "supportedFamilies": ["systemSmall", "systemMedium"],
+  "permissions": [],
+  "networkDomains": [],
+  "description": "Up to three Shortcuts, each a capsule button that runs it.",
+  "category": "productivity",
+  "tags": ["shortcuts", "launcher", "buttons", "capsule"],
+  "icon": "play.circle",
+  "preview": "preview.png",
+  "settings": [
+    { "key": "first", "type": "text", "title": "First Shortcut", "maxLength": 60, "placeholder": "Shortcut name", "default": "Start Focus" },
+    { "key": "second", "type": "text", "title": "Second Shortcut", "maxLength": 60, "placeholder": "Shortcut name", "default": "Log Water" },
+    { "key": "third", "type": "text", "title": "Third Shortcut", "maxLength": 60, "placeholder": "Shortcut name", "default": "Home" },
+    { "key": "color", "type": "color", "title": "Button color", "default": "#30D158" }
+  ]
+}

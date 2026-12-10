@@ -1,0 +1,22 @@
+{
+  "formatVersion": 2,
+  "id": "app.scriptwidget.template.week-capsule",
+  "name": "Week Capsule",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.7",
+  "timeline": { "dailyTimes": ["00:00"] },
+  "entry": "main.jsx",
+  "supportedFamilies": ["systemSmall", "systemMedium"],
+  "permissions": [],
+  "networkDomains": [],
+  "description": "Today's date and this week, with a capsule that fills up as the week goes by.",
+  "category": "time",
+  "tags": ["calendar", "week", "date", "capsule"],
+  "icon": "calendar",
+  "preview": "preview.png",
+  "settings": [
+    { "key": "weekStart", "type": "choice", "title": "Week starts on", "options": [{ "value": "monday", "title": "Monday" }, { "value": "sunday", "title": "Sunday" }], "default": "monday" },
+    { "key": "color", "type": "color", "title": "Liquid color", "default": "#FF6B5A" }
+  ]
+}

@@ -1,6 +1,6 @@
 # 开箱即用的小组件：计划
 
-更新日期：2026-12-09。状态：P0、S1、S2 完成；P1 第一批完成，第二、三批未开工。
+更新日期：2026-12-09。状态：P0、S1、S2 完成；P1 第一、二批完成，第三批未开工。
 
 目标：Gallery 里有一批好看、拿来就能放到桌面的小组件。用户在表单里打几个勾就能用，不碰代码；想改代码的人点一下 Fork，得到一份自己的副本。
 
@@ -109,6 +109,8 @@
 3. Quick notes、System。
 
 第一批结果：内置模板和 Gallery 包 **Battery Capsule**、**Countdown Capsule**、**Timer Capsule**、**Weather Capsule**（`Gallery/widgets/*-capsule`），都要求运行时 1.7，支持小号和中号。数字放在半透明的深色小底板上，液面高低都看得清（写进了 [Widget themes](widget-themes.md#liquid-capsule-style)）。Weather 的 `place` 没有默认值，第一次要在设置里选城市；Timer 到点后系统的计时文字会继续走，直到下一次刷新才显示 Done。还没做到的：Mac 上的电量和 iPhone 上的 Start/Reset 按钮没有在真机上试过，Countdown 和 Timer 在原生对照里按"依赖时间"跳过，只有 Web 和 Android 的图。
+
+第二批结果：**Week Capsule**（Calendar：今天的日期和本周七天，液面随一周过去而升高；设置一周从哪天开始和颜色）、**Agenda Capsule**（Events：今天的下一个事件，液面随今天的事件结束而升高；设置一个日历或全部、颜色）、**Clock Capsule**（时间用 `<date style="time">`，液面是今天过去了多少，中号显示第二个城市的时差；设置城市和颜色）、**Shortcuts Capsule**（三个胶囊按钮，各打开 `shortcuts://run-shortcut`；设置三个快捷指令名和颜色）。和草案不同的地方：Week 只用本地日期，不读 `$calendar`，所以不需要权限；Events 没做"入会按钮"，因为 `$calendar.events` 不给事件的链接和备注；Clock 不做 12/24 小时设置，时间格式跟系统走，第二个城市只显示时差，因为 iPhone 上算出来的时间不会自己走；Shortcuts 只在 iPhone、iPad 和 Mac 上能点，其他系统没有快捷指令。原生对照里只比较了 Shortcuts，其余三个按"依赖时间或数据"跳过。
 
 每个包的完成标准：
 

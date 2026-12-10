@@ -1,0 +1,13 @@
+{
+  "description": "Up to three Shortcuts, each a capsule button that runs it. Type the names of your Shortcuts in Settings.",
+  "category": "productivity",
+  "tags": [
+    "shortcuts",
+    "launcher",
+    "buttons",
+    "capsule"
+  ],
+  "difficulty": "beginner",
+  "icon": "play.circle",
+  "featured": true
+}
