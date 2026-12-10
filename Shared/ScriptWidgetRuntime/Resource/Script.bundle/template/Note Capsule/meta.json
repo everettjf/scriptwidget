@@ -1,0 +1,13 @@
+{
+  "description": "A short note on your Home Screen, written in the widget's Settings. Pick a title and a color in Settings.",
+  "category": "productivity",
+  "tags": [
+    "note",
+    "sticky",
+    "text",
+    "capsule"
+  ],
+  "difficulty": "beginner",
+  "icon": "note.text",
+  "featured": true
+}

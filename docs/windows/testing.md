@@ -351,3 +351,5 @@ On 9 December 2026, Settings 1.0 was covered only by the hosted x64 and ARM64 bu
 On 9 December 2026, the first ready-made widgets (Battery, Countdown, Timer and Weather Capsule) were added to the reviewed render list; they are covered only by the hosted jobs of their pull request. Not run on a Windows computer.
 
 On 9 December 2026, the second ready-made widgets (Week, Agenda, Clock and Shortcuts Capsule) were added to the reviewed render list; covered only by the hosted jobs of their pull request.
+
+On 9 December 2026, the third ready-made widgets (Note and System Capsule) were added to the reviewed render list; covered only by the hosted jobs.

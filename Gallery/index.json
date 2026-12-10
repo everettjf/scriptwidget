@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T07:27:18.277Z",
+  "generatedAt": "2026-12-10T07:29:52.082Z",
   "items": [
     {
       "author": "ScriptWidget Community",
@@ -1530,6 +1530,96 @@
         "calendar",
         "week",
         "date",
+        "capsule"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "author": "ScriptWidget",
+      "featured": true,
+      "files": [
+        {
+          "bytes": 1650,
+          "path": "main.jsx",
+          "sha256": "a24cb4cefffec096bff007e2d75ac4009ec3ba0133acf2c7a6d89b2a20544df0",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/note-capsule/main.jsx"
+        },
+        {
+          "bytes": 299,
+          "path": "meta.json",
+          "sha256": "9ae9fc15b6acefd45361073f34646f64e67a181d7a4c36c0d96456486721211a",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/note-capsule/meta.json"
+        },
+        {
+          "bytes": 70746,
+          "path": "preview.png",
+          "sha256": "d7f31bf6691725ce5f02f190c4770174039c4f7bfbac6ccfed8cb09b52a708c0",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/note-capsule/preview.png"
+        },
+        {
+          "bytes": 891,
+          "path": "widget.json",
+          "sha256": "4e7bb3ca6c4c221cab2a25959a33cbde1cd1ed3bfb8502d8b92191a089a99c58",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/note-capsule/widget.json"
+        }
+      ],
+      "id": "app.scriptwidget.template.note-capsule",
+      "kind": "widget",
+      "license": "MIT",
+      "minimumRuntimeVersion": "1.0",
+      "name": "Note Capsule",
+      "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/note-capsule",
+      "summary": "Requires Runtime API 1.7. A short note on your Home Screen, written in the widget's Settings.",
+      "symbol": "note.text",
+      "tags": [
+        "note",
+        "sticky",
+        "text",
+        "capsule"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "author": "ScriptWidget",
+      "featured": true,
+      "files": [
+        {
+          "bytes": 5710,
+          "path": "main.jsx",
+          "sha256": "5847834be84f14c1ddfd5126524af2f5998722c520593f062af50d5a848cb82f",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/system-capsule/main.jsx"
+        },
+        {
+          "bytes": 323,
+          "path": "meta.json",
+          "sha256": "8d89ec95e5b2b40299cc85c5965c2d15d0ba3450a325556a03a84b7f6d1d560b",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/system-capsule/meta.json"
+        },
+        {
+          "bytes": 65559,
+          "path": "preview.png",
+          "sha256": "ecd1322991adc15b06c46e0964842592e9c5c1448f2d7ee2c6671555c372c9eb",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/system-capsule/preview.png"
+        },
+        {
+          "bytes": 927,
+          "path": "widget.json",
+          "sha256": "83e51964010d8b132617395b836d7706ea9c049a5914227c5f7ecd63c57010e1",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/system-capsule/widget.json"
+        }
+      ],
+      "id": "app.scriptwidget.template.system-capsule",
+      "kind": "widget",
+      "license": "MIT",
+      "minimumRuntimeVersion": "1.0",
+      "name": "System Capsule",
+      "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/system-capsule",
+      "summary": "Requires Runtime API 1.7. How full the storage is as a liquid level, with memory, thermal state and uptime.",
+      "symbol": "internaldrive",
+      "tags": [
+        "storage",
+        "memory",
+        "system",
         "capsule"
       ],
       "version": "1.0.0"
