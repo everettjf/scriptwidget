@@ -1,0 +1,12 @@
+{
+  "description": "The shared look of the ready-made widgets: a capsule with a liquid level and a wavy top.",
+  "category": "starter",
+  "tags": [
+    "style",
+    "capsule",
+    "liquid",
+    "level"
+  ],
+  "difficulty": "beginner",
+  "icon": "drop.halffull"
+}

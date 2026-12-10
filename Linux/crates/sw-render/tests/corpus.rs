@@ -41,6 +41,7 @@ const REVIEWED: &[&str] = &[
     "template/Animation Clock",
     "template/Daily Agenda",
     "template/Image Basic Usage",
+    "template/Liquid Capsule",
     "template/Lunar Date",
     "template/Material Study",
     "template/Month Calendar",

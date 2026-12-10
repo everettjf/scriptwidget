@@ -72,6 +72,19 @@ jobs:
             ${{ runner.temp }}/desktop-check/*.log
             ${{ runner.temp }}/desktop-check/data/host.log
           if-no-files-found: ignore
+      # The corpus pictures the render tests keep for review (the Reviewed list in RenderTests.cs).
+      - name: Collect reviewed render pictures
+        if: always()
+        shell: pwsh
+        run: |
+          $source = Join-Path ([IO.Path]::GetTempPath()) 'scriptwidget-tests\render'
+          if (Test-Path $source) { Copy-Item -Recurse $source (Join-Path $env:RUNNER_TEMP 'render-review') }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-render-review
+          path: ${{ runner.temp }}/render-review
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         if: always()
         with:
