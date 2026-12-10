@@ -155,3 +155,5 @@ On 9 December 2026, Settings 1.0 (`$settings` and the settings card on a widget'
 On 9 December 2026, Duplicate and the settings card's **Edit code** were checked on the same emulator copy: the JVM tests passed (the duplicate tests now expect "<name> Copy"), and Edit code on the settings test package made "Settings Demo Copy" with the Light theme and the edited title carried over and opened it in the editor. Not checked on the Pixel 6.
 
 On 9 December 2026, the first ready-made widgets (Battery, Countdown, Timer and Weather Capsule) passed `RenderTest` on the same emulator after `build-shared-js.mjs`. They were not placed on a home screen, and the Timer buttons were not tapped.
+
+On 9 December 2026, the second ready-made widgets (Week, Agenda, Clock and Shortcuts Capsule) passed `RenderTest` on the same emulator after `build-shared-js.mjs`. Not placed on a home screen; the Shortcuts buttons open an Apple-only link and do nothing useful on Android.

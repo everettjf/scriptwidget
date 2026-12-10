@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T07:23:06.410Z",
+  "generatedAt": "2026-12-10T07:27:18.277Z",
   "items": [
     {
       "author": "ScriptWidget Community",
@@ -1350,6 +1350,186 @@
       "tags": [
         "weather",
         "temperature",
+        "capsule"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "author": "ScriptWidget",
+      "featured": true,
+      "files": [
+        {
+          "bytes": 7060,
+          "path": "main.jsx",
+          "sha256": "07b188fb2e2334524046b5e82ac3fc33988200f172f85b388b25a55b275496cf",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/agenda-capsule/main.jsx"
+        },
+        {
+          "bytes": 331,
+          "path": "meta.json",
+          "sha256": "863e656ca729989d37085d33831b9503a9391e7bf8ebd97539da8bc17f495435",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/agenda-capsule/meta.json"
+        },
+        {
+          "bytes": 64522,
+          "path": "preview.png",
+          "sha256": "d73ed63487df6b4b2f6e3ea8ff02d17b0702573d080519a05dfd7149e48f70ad",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/agenda-capsule/preview.png"
+        },
+        {
+          "bytes": 759,
+          "path": "widget.json",
+          "sha256": "9b0f5a06ec37e5563f6806af8d9468026e63984d52cd1028a1c18d2dd056202f",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/agenda-capsule/widget.json"
+        }
+      ],
+      "id": "app.scriptwidget.template.agenda-capsule",
+      "kind": "widget",
+      "license": "MIT",
+      "minimumRuntimeVersion": "1.0",
+      "name": "Agenda Capsule",
+      "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/agenda-capsule",
+      "summary": "Requires Runtime API 1.7. Your next event today, with a capsule that fills up as the day's events pass.",
+      "symbol": "calendar.badge.clock",
+      "tags": [
+        "calendar",
+        "events",
+        "agenda",
+        "capsule"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "author": "ScriptWidget",
+      "featured": true,
+      "files": [
+        {
+          "bytes": 5771,
+          "path": "main.jsx",
+          "sha256": "859c02ccb5d380105e0e47d372bcd7efce1ebadeadc053195762ae91d15bafac",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/clock-capsule/main.jsx"
+        },
+        {
+          "bytes": 310,
+          "path": "meta.json",
+          "sha256": "19f84bd845f7d3bd443c89b98bd6d6f0a939f4f31abe6844acb350ad7a4dc2ee",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/clock-capsule/meta.json"
+        },
+        {
+          "bytes": 55187,
+          "path": "preview.png",
+          "sha256": "d548b1693f4f7ded592c214f20601694a6a99442e64e83c4bc5b705f817a6c11",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/clock-capsule/preview.png"
+        },
+        {
+          "bytes": 1426,
+          "path": "widget.json",
+          "sha256": "d8b8ce77356381e9d99bbac5974a1f709f4efe57556b2cf1490aa69d9a5378b0",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/clock-capsule/widget.json"
+        }
+      ],
+      "id": "app.scriptwidget.template.clock-capsule",
+      "kind": "widget",
+      "license": "MIT",
+      "minimumRuntimeVersion": "1.0",
+      "name": "Clock Capsule",
+      "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/clock-capsule",
+      "summary": "Requires Runtime API 1.7. The time, with a capsule that fills up as the day goes by and a second city.",
+      "symbol": "clock",
+      "tags": [
+        "clock",
+        "time",
+        "world clock",
+        "capsule"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "author": "ScriptWidget",
+      "featured": true,
+      "files": [
+        {
+          "bytes": 2968,
+          "path": "main.jsx",
+          "sha256": "663dc74feeb0ab9a46ed452b5f22b6813f2e8e77ac54451f68e314e8af58b9e9",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/shortcuts-capsule/main.jsx"
+        },
+        {
+          "bytes": 310,
+          "path": "meta.json",
+          "sha256": "43b2152a3ab096f550115cf5d44079afe5151bb4a3261b8bd08fb62ea1d5c7fd",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/shortcuts-capsule/meta.json"
+        },
+        {
+          "bytes": 58106,
+          "path": "preview.png",
+          "sha256": "edc4de3fb8476269edbe33e25499ff90400a13b71917767d5893aabd067b2a3c",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/shortcuts-capsule/preview.png"
+        },
+        {
+          "bytes": 1066,
+          "path": "widget.json",
+          "sha256": "a9fe1ceaaf883a684801775c5a7f2ebee2e52e3c6bb03eb08cfe26515419339a",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/shortcuts-capsule/widget.json"
+        }
+      ],
+      "id": "app.scriptwidget.template.shortcuts-capsule",
+      "kind": "widget",
+      "license": "MIT",
+      "minimumRuntimeVersion": "1.0",
+      "name": "Shortcuts Capsule",
+      "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/shortcuts-capsule",
+      "summary": "Requires Runtime API 1.7. Up to three Shortcuts, each a capsule button that runs it.",
+      "symbol": "play.circle",
+      "tags": [
+        "shortcuts",
+        "launcher",
+        "buttons",
+        "capsule"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "author": "ScriptWidget",
+      "featured": true,
+      "files": [
+        {
+          "bytes": 5428,
+          "path": "main.jsx",
+          "sha256": "06f00efbe7c1e4957857ac0d8fc418b5c0dcd5bb1c4a8388f2017abddcb66025",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/week-capsule/main.jsx"
+        },
+        {
+          "bytes": 322,
+          "path": "meta.json",
+          "sha256": "ded76a6847b38c59151e9014c2143e2829bb1da2dd401a4546f4180f6bc656a9",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/week-capsule/meta.json"
+        },
+        {
+          "bytes": 58077,
+          "path": "preview.png",
+          "sha256": "0529f17237e95e6abdf743af257309f141b15e6424039ea65c37c4914d555e61",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/week-capsule/preview.png"
+        },
+        {
+          "bytes": 871,
+          "path": "widget.json",
+          "sha256": "b8bb8083f4a42eec9ebac3899b910bd0110bcef04171f935d09fa1b39c4821e4",
+          "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/week-capsule/widget.json"
+        }
+      ],
+      "id": "app.scriptwidget.template.week-capsule",
+      "kind": "widget",
+      "license": "MIT",
+      "minimumRuntimeVersion": "1.0",
+      "name": "Week Capsule",
+      "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/week-capsule",
+      "summary": "Requires Runtime API 1.7. Today's date and this week, with a capsule that fills up as the week goes by.",
+      "symbol": "calendar",
+      "tags": [
+        "calendar",
+        "week",
+        "date",
         "capsule"
       ],
       "version": "1.0.0"

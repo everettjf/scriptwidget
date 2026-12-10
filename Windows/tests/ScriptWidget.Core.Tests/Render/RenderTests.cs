@@ -36,6 +36,7 @@ public class RenderTests(RendererFixture fixture, ITestOutputHelper output) : IC
         "template/Animation Clock", "template/Month Calendar", "template/Personal Dashboard", "template/Weather Glance",
         "template/Shape", "component/icon", "template/Daily Agenda", "template/System Status Panel", "template/Liquid Capsule",
         "template/Battery Capsule", "template/Countdown Capsule", "template/Timer Capsule", "template/Weather Capsule",
+        "template/Week Capsule", "template/Agenda Capsule", "template/Clock Capsule", "template/Shortcuts Capsule",
     ];
 
     private WidgetRenderer Renderer => fixture.Renderer;

@@ -795,3 +795,5 @@ swift Tools/ScriptWidgetPreview/Scripts/contact-sheets.swift Resource/WidgetDemo
 2026-12-09，Settings 1.0：在 Apple silicon Mac 上重建共用 JS 后跑 `cargo test --locked --workspace`，全部通过。Linux 没有设置表单，小组件用声明的默认值；没有在 Omarchy 桌面上看过。
 
 2026-12-09，第一批开箱即用小组件（Battery、Countdown、Timer、Weather Capsule）：在 Apple silicon Mac 上跑 `cargo test -p sw-render --test corpus` 通过，加入了 REVIEWED 列表。语料测试每个脚本只用中号环境执行一次，所以 out 目录里小号的图是中号的布局，不代表真机。Countdown 和 Timer 依赖当前时间，语料测试不画。没有在 Omarchy 桌面上看过。
+
+2026-12-09，第二批（Week、Agenda、Clock、Shortcuts Capsule）：同一台 Mac 上 `cargo test -p sw-render --test corpus` 通过，加入 REVIEWED。只有 Shortcuts 被画出来（其余依赖时间或日历）。没有在 Omarchy 上看过。
