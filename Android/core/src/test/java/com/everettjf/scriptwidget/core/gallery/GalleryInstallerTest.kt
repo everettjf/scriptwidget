@@ -48,7 +48,7 @@ class GalleryInstallerTest {
         installer = newInstaller()
     }
 
-    private fun newInstaller(validator: ((PackageFiles) -> Unit)? = null, api: String? = "1.7") =
+    private fun newInstaller(validator: ((PackageFiles) -> Unit)? = null, api: String? = "1.10") =
         GalleryInstaller(transport, registry, packages, skills, downloads, runtimeApiVersion = api, widgetValidator = validator, carriedFiles = listOf(".installation"))
 
     private fun packageNames() = packages.list().map { it.name }
@@ -249,7 +249,7 @@ class GalleryInstallerTest {
     @Test
     fun widgetsRequiringANewerRuntimeApiAreRefused() {
         fun manifest(extra: String) = GalleryFixtures.widgetManifest("com.example.fixture", "Fixture Widget", "1.0.0", extra)
-        for (extra in listOf(",\"minimumRuntimeVersion\":\"1.8\"", ",\"minimumRuntimeVersion\":\"2.0\"", ",\"minimumRuntimeVersion\":\"latest\"", ",\"minimumRuntimeVersion\":3")) {
+        for (extra in listOf(",\"minimumRuntimeVersion\":\"1.11\"", ",\"minimumRuntimeVersion\":\"2.0\"", ",\"minimumRuntimeVersion\":\"latest\"", ",\"minimumRuntimeVersion\":3")) {
             val (item, files) = GalleryFixtures.widget(manifest = manifest(extra))
             transport.serve(files)
             assertTrue(assertKind(GalleryException.Kind.INSTALL) { installer.install(item) }.message!!.contains("Runtime API"))

@@ -1,8 +1,10 @@
 {
-  "description": "How full the storage is as a liquid level, with memory, thermal state and uptime. Pick what to show and the color in Settings.",
+  "description": "Storage or CPU as a liquid level, with network, memory, thermal state and uptime. Pick what to show and the color in Settings.",
   "category": "system",
   "tags": [
     "storage",
+    "cpu",
+    "network",
     "memory",
     "system",
     "capsule"

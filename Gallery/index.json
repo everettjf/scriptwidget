@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T07:29:52.082Z",
+  "generatedAt": "2026-12-10T15:58:18.160Z",
   "items": [
     {
       "author": "ScriptWidget Community",
@@ -1584,27 +1584,27 @@
       "featured": true,
       "files": [
         {
-          "bytes": 5710,
+          "bytes": 7742,
           "path": "main.jsx",
-          "sha256": "5847834be84f14c1ddfd5126524af2f5998722c520593f062af50d5a848cb82f",
+          "sha256": "a095db3dbdeb982d91d8c3b06edc070a75015793390af92837c8cbe533cde926",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/system-capsule/main.jsx"
         },
         {
-          "bytes": 323,
+          "bytes": 349,
           "path": "meta.json",
-          "sha256": "8d89ec95e5b2b40299cc85c5965c2d15d0ba3450a325556a03a84b7f6d1d560b",
+          "sha256": "d5fa96be4ea3a843073fc6261499a661f1aa9dd6bc2a2c94807ad630b4d35154",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/system-capsule/meta.json"
         },
         {
-          "bytes": 65559,
+          "bytes": 78534,
           "path": "preview.png",
-          "sha256": "ecd1322991adc15b06c46e0964842592e9c5c1448f2d7ee2c6671555c372c9eb",
+          "sha256": "08186695509118081b3d36b6494c6f02b50693e69c69c3a96c5731a341139998",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/system-capsule/preview.png"
         },
         {
-          "bytes": 927,
+          "bytes": 1380,
           "path": "widget.json",
-          "sha256": "83e51964010d8b132617395b836d7706ea9c049a5914227c5f7ecd63c57010e1",
+          "sha256": "0881353832d8f87bb6eac2304ab52b6a9b988cc3c2a7774a48b8cd21b75231ef",
           "url": "https://raw.githubusercontent.com/everettjf/scriptwidget/main/Gallery/widgets/system-capsule/widget.json"
         }
       ],
@@ -1614,15 +1614,17 @@
       "minimumRuntimeVersion": "1.0",
       "name": "System Capsule",
       "sourceURL": "https://github.com/everettjf/scriptwidget/tree/main/Gallery/widgets/system-capsule",
-      "summary": "Requires Runtime API 1.7. How full the storage is as a liquid level, with memory, thermal state and uptime.",
+      "summary": "Requires Runtime API 1.8. Storage or CPU as a liquid level, with network, memory, thermal state and uptime.",
       "symbol": "internaldrive",
       "tags": [
         "storage",
+        "cpu",
+        "network",
         "memory",
         "system",
         "capsule"
       ],
-      "version": "1.0.0"
+      "version": "1.1.0"
     }
   ],
   "repository": "https://github.com/everettjf/scriptwidget",
