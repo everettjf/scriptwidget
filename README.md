@@ -19,7 +19,7 @@ Website: <https://atomsprout.com/scriptwidget/>
 
 > ✨ *One widget package for iPhone, iPad, Mac and Android, and in preview for Windows and Linux—without writing Swift or Kotlin.*
 
-**Get it:** [iPhone and iPad](https://apps.apple.com/app/id1555600758?platform=iphone) · [Mac](https://apps.apple.com/app/id1555600758?platform=mac) · [Android (APK)](https://github.com/everettjf/scriptwidget/releases?q=%22ScriptWidget+for+Android%22&expanded=true) · [Windows preview (Microsoft Store)](https://apps.microsoft.com/detail/9MVR97B9C938) · [Linux preview for Omarchy (archive or PKGBUILD)](https://github.com/everettjf/scriptwidget/releases?q=%22ScriptWidget+for+Linux%22&expanded=true) · [Web Studio in your browser](https://asp.run/scriptwidget/studio/)
+**Get it:** [iPhone and iPad](https://apps.apple.com/app/id1555600758?platform=iphone) · [Mac](https://apps.apple.com/app/id1555600758?platform=mac) · [Unsigned IPA for self-signing](docs/unsigned-ipa.md) · [Android (APK)](https://github.com/everettjf/scriptwidget/releases?q=%22ScriptWidget+for+Android%22&expanded=true) · [Windows preview (Microsoft Store)](https://apps.microsoft.com/detail/9MVR97B9C938) · [Linux preview for Omarchy (archive or PKGBUILD)](https://github.com/everettjf/scriptwidget/releases?q=%22ScriptWidget+for+Linux%22&expanded=true) · [Web Studio in your browser](https://asp.run/scriptwidget/studio/)
 
 Open **Learn** in Web Studio for five hands-on tutorials, from Hello World and
 an event countdown to an interactive to-do list, a weather forecast, and a
