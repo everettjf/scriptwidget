@@ -564,6 +564,11 @@ globalThis.__swKernel = function scriptWidgetKernel(global, host, configJSON) {
       osVersionString: constant(system.osVersionString ?? "Version 26.0"),
       processorCount: constant(system.processorCount ?? 6),
       activeProcessorCount: constant(system.activeProcessorCount ?? 6),
+      // Runtime 1.8. Illustrative samples, never measurements of this machine.
+      // A mock with an error (such as [unsupported_platform]) previews a system without them.
+      cpuUsage: constant(system.cpuUsage ?? 0.32),
+      networkThroughput: constant(system.networkThroughput ?? { receivedBytesPerSecond: 1250000, sentBytesPerSecond: 240000 }),
+      supports: () => false,
     },
     $reminders: {
       isAvailable: () => false,
@@ -741,6 +746,13 @@ globalThis.__swKernel = function scriptWidgetKernel(global, host, configJSON) {
         : () => { if (hasError) throw new Error(nativeString(mock.error)); return unbridge(bridgeValue(mock.value, 0)); };
     }
   }
+  // `$system.supports(name)` answers for the measurements as they are now,
+  // mocked or not; an unknown name is never supported.
+  apis.$system.supports = (name) => {
+    const key = nativeString(name);
+    if (key !== "cpuUsage" && key !== "networkThroughput") return false;
+    try { apis.$system[key](); return true; } catch { return false; }
+  };
   // Apply policy after fixture replacement: mocks cannot grant package access.
   let dataQueries = 0;
   const musicDeclared = () => config.hasManifest && config.manifest?.permissions?.includes("music") === true;

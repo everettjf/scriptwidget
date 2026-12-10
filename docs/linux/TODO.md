@@ -28,6 +28,7 @@ The plan is in [plan.md](plan.md) (Chinese); what was tested is in [testing.md](
 
 ## Runtime
 
+- **`$system.cpuUsage()` and `$system.networkThroughput()`** (runtime 1.8) read `/proc/stat` and `/proc/net/dev`; their values have not been compared with `top` or a network monitor on Omarchy. A VPN's traffic counts on both its tunnel and the interface it runs over.
 - **Out of memory is recognised by its message.** A script that ends with the engine's "out of memory", or with a `null` exception (what the engine leaves when it cannot even build the error), is reported as `resourceLimit`. A script that itself throws `null` is therefore reported as a memory-budget error. The exact fix is a flag from the allocator in `sw-quickjs`.
 - **A lone UTF-16 surrogate** that reaches Rust becomes U+FFFD; Windows keeps it.
 - **`PackageFiles::paths()` cannot fail**, so a package with more than 500 files lists as empty through the trait instead of reporting `too_many_entries`.

@@ -84,6 +84,56 @@ final class RuntimeExecutionTests: XCTestCase {
     }
 
 
+    func testCPUUsageAndNetworkThroughputAreMeasuredOnTheMacOnly() throws {
+        let package = makeTempPackage()
+        defer { try? FileManager.default.removeItem(at: package.path) }
+        let runtime = ScriptWidgetRuntime(package: package, environments: ["widget-size": "medium"])
+        let source = """
+        const read = (call) => { try { return call(); } catch (error) { return String(error.message); } };
+        $render(<text>{JSON.stringify({
+          cpu: read(() => $system.cpuUsage()), again: read(() => $system.cpuUsage()), network: read(() => $system.networkThroughput()),
+          supports: ["cpuUsage", "networkThroughput", "battery", ""].map((name) => $system.supports(name)),
+        })}</text>);
+        """
+        let result = runtime.executeJSXSyncForWidget(source)
+        XCTAssertNil(result.1)
+        let text = collectText(try XCTUnwrap(result.0))
+        let values = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any], text)
+#if os(macOS)
+        let cpu = try XCTUnwrap(values["cpu"] as? Double, text)
+        XCTAssertTrue(cpu.isFinite && cpu >= 0 && cpu <= 1, text)
+        // A second call within a second reuses the measurement.
+        XCTAssertEqual(values["again"] as? Double, cpu, text)
+        let network = try XCTUnwrap(values["network"] as? [String: Any], text)
+        XCTAssertEqual(Set(network.keys), ["receivedBytesPerSecond", "sentBytesPerSecond"])
+        for value in network.values {
+            let rate = try XCTUnwrap(value as? Double, text)
+            XCTAssertTrue(rate.isFinite && rate >= 0, text)
+        }
+        XCTAssertEqual(values["supports"] as? [Bool], [true, true, false, false])
+#else
+        XCTAssertEqual(values["cpu"] as? String, "[unsupported_platform] $system.cpuUsage is not supported on iPhone and iPad in this release")
+        XCTAssertEqual(values["network"] as? String, "[unsupported_platform] $system.networkThroughput is not supported on iPhone and iPad in this release")
+        XCTAssertEqual(values["supports"] as? [Bool], [false, false, false, false])
+#endif
+    }
+
+    func testSystemMetricsDifferencesSurviveWrapAndReset() {
+        // user, system, idle, nice: 30 busy and 70 idle ticks, with user wrapping past 2^32.
+        XCTAssertEqual(ScriptWidgetSystemMetrics.busyShare(before: [UInt32.max - 9, 100, 1_000, 5], after: [10, 110, 1_070, 5]), 0.3)
+        XCTAssertEqual(ScriptWidgetSystemMetrics.busyShare(before: [1, 2, 3, 4], after: [1, 2, 3, 4]), 0)
+        XCTAssertNil(ScriptWidgetSystemMetrics.busyShare(before: [1, 2, 3], after: [1, 2, 3]))
+        let before: [String: ScriptWidgetSystemMetrics.InterfaceBytes] = ["en0": (UInt32.max - 99, 1_000), "en1": (5_000, 5_000), "gone": (1, 1)]
+        let after: [String: ScriptWidgetSystemMetrics.InterfaceBytes] = ["en0": (100, 1_400), "en1": (4_000, 5_100), "new": (9_999, 9_999)]
+        // en0 wraps (200 received), en1 was reset (no traffic counted), interfaces in one sample only are ignored.
+        let rates = ScriptWidgetSystemMetrics.throughput(before: before, after: after, seconds: 0.5)
+        XCTAssertEqual(rates?.received, 400)
+        XCTAssertEqual(rates?.sent, 1_000)
+        XCTAssertNil(ScriptWidgetSystemMetrics.throughput(before: before, after: after, seconds: 0))
+        XCTAssertNil(ScriptWidgetSystemMetrics.throughput(before: before, after: after, seconds: .nan))
+    }
+
+
     private func snapshot(_ element: ScriptWidgetRuntimeElement) -> String {
         let props = element.getProps().map { key, value in
             "\(String(describing: key))=\(String(describing: value))"

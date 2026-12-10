@@ -194,6 +194,79 @@ fn scripts_read_this_machine_through_device_and_system() {
 }
 
 #[test]
+fn cpu_and_network_counters_are_read_from_proc() {
+    let stat = "cpu  100 5 50 800 20 3 2 0 40 0\ncpu0 50 2 25 400 10 1 1 0 20 0\nintr 1 2 3\n";
+    // Guest time (40) is already in user time; idle and iowait are not busy.
+    assert_eq!(system::parse_cpu_times(stat), Some(system::CpuTimes { busy: 160, total: 980 }));
+    assert_eq!(system::parse_cpu_times("cpu  1 2 x 4\n"), None);
+    assert_eq!(system::parse_cpu_times("cpu  1 2 3\n"), None);
+    assert_eq!(system::parse_cpu_times("intr 1\n"), None);
+    let before = system::CpuTimes { busy: 160, total: 980 };
+    assert_eq!(system::cpu_usage_between(before, system::CpuTimes { busy: 190, total: 1080 }), 0.3);
+    assert_eq!(system::cpu_usage_between(before, before), 0.0);
+    // Counters that went back count as no time, and the share never leaves 0…1.
+    assert_eq!(system::cpu_usage_between(before, system::CpuTimes { busy: 100, total: 900 }), 0.0);
+    assert_eq!(system::cpu_usage_between(before, system::CpuTimes { busy: 500, total: 990 }), 1.0);
+
+    let dev = |eth: (u64, u64), wlan: (u64, u64)| {
+        format!(
+            "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n    lo: 999999 10 0 0 0 0 0 0 999999 10 0 0 0 0 0 0\n  eth0: {} 10 0 0 0 0 0 0 {} 10 0 0 0 0 0 0\nwlan0: {} 1 0 0 0 0 0 0 {} 1 0 0 0 0 0 0\n",
+            eth.0, eth.1, wlan.0, wlan.1
+        )
+    };
+    let first = system::parse_network_bytes(&dev((1000, 500), (70, 30)));
+    assert_eq!(first, [("eth0".to_owned(), 1000, 500), ("wlan0".to_owned(), 70, 30)]);
+    // wlan0 was reset: its step back is no traffic. An interface in one sample only is left out.
+    let mut second = system::parse_network_bytes(&dev((1600, 700), (10, 10)));
+    second.push(("tun0".to_owned(), 5000, 5000));
+    assert_eq!(system::network_throughput_between(&first, &second, 0.5), Some((1200.0, 400.0)));
+    assert_eq!(system::network_throughput_between(&first, &second, 0.0), None);
+    assert_eq!(system::network_throughput_between(&first, &second, f64::NAN), None);
+
+    // Measured over a window from files: unchanged counters are an idle machine.
+    let root = laptop();
+    assert!(!system::metrics_supported_from(&root));
+    write(&root, "proc/stat", stat);
+    write(&root, "proc/net/dev", &dev((1000, 500), (70, 30)));
+    assert!(system::metrics_supported_from(&root));
+    let window = std::time::Duration::from_millis(5);
+    assert_eq!(system::cpu_usage_from(&root, window), Some(0.0));
+    assert_eq!(system::network_throughput_from(&root, window), Some((0.0, 0.0)));
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn scripts_measure_cpu_and_network_where_proc_has_them() {
+    let script = r#"
+        const read = (call) => { try { return call(); } catch (error) { return String(error.message); } };
+        $render(<text>{JSON.stringify({
+          cpu: read(() => $system.cpuUsage()), network: read(() => $system.networkThroughput()),
+          supports: ["cpuUsage", "networkThroughput", "battery", "constructor"].map((name) => $system.supports(name)),
+        })}</text>)
+    "#;
+    let result = run(script, None, Vec::new(), &[], configured);
+    assert!(result.error.is_none(), "{:?}", result.error);
+    let tree: Value = serde_json::from_str(result.tree.as_deref().unwrap()).unwrap();
+    let values: Value = serde_json::from_str(tree["children"][0].as_str().unwrap()).unwrap();
+    if system::metrics_supported() {
+        let cpu = values["cpu"].as_f64().unwrap_or_else(|| panic!("{values}"));
+        assert!((0.0..=1.0).contains(&cpu), "{values}");
+        let network = values["network"].as_object().unwrap_or_else(|| panic!("{values}"));
+        assert_eq!(network.keys().map(String::as_str).collect::<Vec<_>>(), ["receivedBytesPerSecond", "sentBytesPerSecond"]);
+        assert!(network.values().all(|rate| rate.as_f64().is_some_and(|rate| rate.is_finite() && rate >= 0.0)), "{values}");
+        assert_eq!(values["supports"], json!([true, true, false, false]));
+    } else {
+        // The quick loop on a Mac has no /proc: the calls say so.
+        assert_eq!(values["cpu"], "[unsupported_platform] $system.cpuUsage is not supported on Linux in this release");
+        assert_eq!(values["network"], "[unsupported_platform] $system.networkThroughput is not supported on Linux in this release");
+        assert_eq!(values["supports"], json!([false, false, false, false]));
+    }
+    if cfg!(target_os = "linux") {
+        assert!(system::metrics_supported());
+    }
+}
+
+#[test]
 fn scripts_parse_xml_with_the_bounded_parser() {
     let script = r#"
         const feed = $xml.parse('<rss version="2.0"><channel><title>News &amp; more</title><item id="1"/><item id="2"/></channel></rss>');

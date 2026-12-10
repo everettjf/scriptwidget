@@ -23,6 +23,7 @@ const samples = [
     systemUptime: 3600, memory: { physical: 8589934592 }, thermalState: "nominal", lowPowerMode: false,
     brightness: 0.5, reduceMotionEnabled: false, platform: "ios", hostName: "My iPhone", processName: "ScriptWidgetWidget",
     osVersionString: "Version 26.0", processorCount: 6, activeProcessorCount: 6,
+    cpuUsage: 0.32, networkThroughput: { receivedBytesPerSecond: 1250000, sentBytesPerSecond: 240000 }, supports: true,
   }, "system"),
   { id: "$photos.isAvailable", group: "photos", value: true },
   { id: "$photos.authorizationStatus", group: "photos", value: "authorized" },
@@ -64,9 +65,17 @@ const groupPolicy = {
   reminders: { platforms: ["ios", "macos"], authorization: "remindersRead", notes: "Requires reminders in widget.json and full system Reminders access. Reads require native Settings selected lists. create/update/setCompleted additionally require remindersWrite and a native declared action, stable requestID, durable replay receipts and an unchanged selected list. Web writes update preview-only items/receipts; receipt identities are derived from that state, with configurable API errors. Use lists() for IDs. items() selects pending due dates or completed completion dates in a positive window of at most 31 days, up to 50 items. Undated pending reminders are excluded. remindersSelection mocks the user scope without granting permission." },
   calendar: { platforms: ["ios", "macos"], authorization: "calendarRead", notes: "Requires calendar in widget.json and full system Calendar access. The user's native Settings source selection limits metadata, events and cached snapshots; scripts cannot enlarge it. Use calendars() for permitted IDs and show setup when no sources are selected. Queries are read-only, limited to 31 days and 50 items. Preview calendarSelection simulates this scope without granting package permission." },
   device: { platforms: ["ios", "macos"], authorization: "none", notes: "Device values depend on hardware. Some legacy Mac values are placeholders; inspect the API documentation before using them as measurements." },
-  system: { platforms: ["ios", "macos"], authorization: "none", notes: "System metadata, not whole-device CPU, FPS or network traffic monitoring. Hardware-specific values may be unavailable." },
+  system: { platforms: ["ios", "macos"], authorization: "none", notes: "System metadata. Hardware-specific values may be unavailable. Runtime 1.8 cpuUsage() and networkThroughput() measure the whole machine on the Mac, Windows and Linux only." },
   health: { platforms: ["ios"], authorization: "healthRead", notes: "Read-only HealthKit. Request access in the app. Runtime 1.4 adds sleepSummary (up to 7 days / 256 samples, union with explicit stage-conflict precedence), activitySummary (one local Gregorian day including active-energy or move-time mode and optional goals), and workouts (up to 31 days / 50 fully-contained summaries, optional kcal/meters). These require an explicit health manifest; all share the query budget and cannot run in future/Live Activity presentations. No Health readings are persisted by the API. Authorization completion does not reveal whether individual read types were granted; empty results must not be labelled permission denied. API 1.3 readings add hasSamples: false means no readable samples, never a read-denial verdict. Existing value/unit/start/end fields remain." },
   location: { platforms: ["ios"], authorization: "locationWhenInUse", notes: "Package 2.0 requires location permission. Request system access in the app. Widgets also require isAuthorizedForWidgetUpdates. Cache is rechecked against authorization and precision, discarded after 24 hours or revocation, and reports age/isStale." },
+};
+// Methods whose answers differ from their group's. Runtime 1.8 measurements
+// run on the Mac, Windows and Linux; platformSupport.js has their own row.
+const measured = "Read-only, no permission. Two samples of the machine's cumulative counters about 200 ms apart, taken when the script asks; a second call within a second reuses the result. iPhone, iPad and Android throw [unsupported_platform]: check $system.supports(";
+const methodPolicy = {
+  "$system.cpuUsage": { platforms: ["macos"], minimumRuntimeVersion: "1.8", notes: `Runtime 1.8. Whole-machine CPU busy share, a number from 0 to 1. ${measured}"cpuUsage") first.` },
+  "$system.networkThroughput": { platforms: ["macos"], minimumRuntimeVersion: "1.8", notes: `Runtime 1.8. {receivedBytesPerSecond, sentBytesPerSecond} summed over every network interface except the loopback (a VPN's traffic also counts on the interface it runs over). ${measured}"networkThroughput") first.` },
+  "$system.supports": { minimumRuntimeVersion: "1.8", arguments: ["name"], operation: "availability", notes: "Runtime 1.8. Whether this system can answer $system.cpuUsage() (\"cpuUsage\") or $system.networkThroughput() (\"networkThroughput\"). Any other name is false. Use it instead of try/catch to choose a fallback display." },
 };
 export const dataAPICatalog = [...samples.map((sample) => {
   const method = sample.id.split(".")[1];
@@ -83,5 +92,6 @@ export const dataAPICatalog = [...samples.map((sample) => {
     nativeSource: `Shared/ScriptWidgetRuntime/Widget/API/ScriptWidgetRuntime${sample.group[0].toUpperCase()}${sample.group.slice(1)}.swift`,
     operation: sample.group === "reminders" && ["create", "update", "setCompleted"].includes(method) ? "write" : method === "requestAuthorization" ? "authorization" : ["isAvailable", "authorizationStatus", "isAuthorizedForWidgetUpdates"].includes(method) ? "availability" : "read",
     mock: "editable",
+    ...methodPolicy[sample.id],
   };
 }), ...systemAPICatalog];

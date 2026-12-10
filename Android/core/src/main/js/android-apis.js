@@ -116,6 +116,37 @@ __swRegisterAPIs(function (apis, helpers, bridge) {
   }
 });
 
+// MARK: - $system.cpuUsage and $system.networkThroughput (runtime 1.8)
+//
+// A host that can measure them lists "$system.cpuUsage" and
+// "$system.networkThroughput" in supportedAPIs and answers the synchronous
+// operations of the same name (Windows and Linux). Elsewhere, Android
+// included, the calls throw [unsupported_platform] and supports() is false.
+__swRegisterAPIs(function (apis, helpers, bridge) {
+  "use strict";
+  const { nativeString } = helpers;
+  const supported = new Set(bridge.job.supportedAPIs ?? []);
+  const platform = typeof bridge.job.platformName === "string" ? bridge.job.platformName : "Android";
+  const measured = (name) => supported.has(`$system.${name}`);
+  const finite = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
+  apis.$system.cpuUsage = function () {
+    if (!measured("cpuUsage")) throw new Error(`[unsupported_platform] $system.cpuUsage is not supported on ${platform} in this release`);
+    const value = bridge.call("system.cpuUsage");
+    if (!finite(value)) throw new Error("[unavailable] CPU usage could not be measured");
+    return Math.min(1, value);
+  };
+  apis.$system.networkThroughput = function () {
+    if (!measured("networkThroughput")) throw new Error(`[unsupported_platform] $system.networkThroughput is not supported on ${platform} in this release`);
+    const value = bridge.call("system.networkThroughput");
+    if (!value || !finite(value.receivedBytesPerSecond) || !finite(value.sentBytesPerSecond)) throw new Error("[unavailable] Network throughput could not be measured");
+    return { receivedBytesPerSecond: value.receivedBytesPerSecond, sentBytesPerSecond: value.sentBytesPerSecond };
+  };
+  apis.$system.supports = function (name) {
+    const key = nativeString(name);
+    return (key === "cpuUsage" || key === "networkThroughput") && measured(key);
+  };
+});
+
 // MARK: - Appearance
 //
 // A widget bitmap cannot follow the system theme by itself, so the host

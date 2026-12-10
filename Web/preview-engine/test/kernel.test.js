@@ -158,6 +158,25 @@ test("API mocks clone values, preserve async errors, and cannot replace renderin
   assert.equal(JSON.parse(legacy.tree).children[0], "9");
 });
 
+test("CPU usage and network throughput are preview samples that mocks can replace or make unsupported", async () => {
+  const source = `
+    const read = (call) => { try { return call(); } catch (error) { return error.message; } };
+    $render(<text>{JSON.stringify({
+      cpu: read(() => $system.cpuUsage()), network: read(() => $system.networkThroughput()),
+      supports: ["cpuUsage", "networkThroughput", "battery", "constructor", undefined].map((name) => $system.supports(name)),
+    })}</text>);`;
+  const values = async (options) => JSON.parse(JSON.parse((await run(source, options)).tree).children[0]);
+  assert.deepEqual(await values(), {
+    cpu: 0.32, network: { receivedBytesPerSecond: 1250000, sentBytesPerSecond: 240000 }, supports: [true, true, false, false, false],
+  });
+  assert.deepEqual(await values({ fixtures: { system: { cpuUsage: 0.5 }, api: {
+    "$system.networkThroughput": { error: "[unsupported_platform] $system.networkThroughput is not supported" },
+    "$system.supports": { value: true },
+  } } }), {
+    cpu: 0.5, network: "[unsupported_platform] $system.networkThroughput is not supported", supports: [true, false, false, false, false],
+  });
+});
+
 test("mock storage resets between runs and direct host values retain precedence", async () => {
   const fixtures = { storage: { count: "7", history: { days: ["today"] } }, device: { name: "Fixture" }, system: { brightness: 0.2 } };
   const source = `const initial = $storage.getString("count"); $storage.setString("count", "8"); $render(<text>{JSON.stringify({ initial, next: $storage.getString("count"), history: $storage.getJSON("history"), name: $device.name(), brightness: $system.brightness() })}</text>);`;

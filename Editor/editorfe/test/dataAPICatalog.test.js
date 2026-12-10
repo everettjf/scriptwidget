@@ -7,7 +7,7 @@ import { scriptWidgetAPI } from "../src/scriptWidgetAPI.js";
 test("editor metadata uses the native public API version rather than an app version", async () => {
   const source = await readFile(new URL("../../../Shared/ScriptWidgetRuntime/Common/ScriptWidgetPackage.swift", import.meta.url), "utf8");
   assert.ok(source.includes(`static let nativeRuntimeAPIVersion = "${scriptWidgetAPI.runtimeVersion}"`));
-  for (const api of dataAPICatalog) assert.ok(["1.0", "1.3", "1.4", "1.6"].includes(api.minimumRuntimeVersion));
+  for (const api of dataAPICatalog) assert.ok(["1.0", "1.3", "1.4", "1.6", "1.8"].includes(api.minimumRuntimeVersion));
 });
 
 test("data catalog exactly covers native JSExport data methods and Promise semantics", async () => {

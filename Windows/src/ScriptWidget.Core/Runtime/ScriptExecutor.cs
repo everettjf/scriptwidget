@@ -86,6 +86,8 @@ public sealed class ScriptExecutor(SharedScripts scripts)
     private const long InterruptGraceMilliseconds = 400;
     /// <summary>Name the "not supported" messages use for this host.</summary>
     public const string PlatformName = "Windows";
+    /// <summary>The <c>$system</c> methods measured on demand by <see cref="Api.SystemMetrics"/>.</summary>
+    private static readonly string[] MeasuredSystemAPIs = ["$system.cpuUsage", "$system.networkThroughput"];
 
     private sealed record Completion(int ID, bool OK, string? Json);
 
@@ -116,6 +118,13 @@ public sealed class ScriptExecutor(SharedScripts scripts)
                 case "package.exists": return PackagePaths.Normalize(payload) is { } existsPath && request.Files.Exists(existsPath) ? "1" : "0";
                 case "support.script": return scripts.SupportScript(payload ?? "");
                 case "xml.parse": return XmlBridge.Parse(payload ?? "");
+                // Runtime 1.8. Read-only measurements of the whole machine; no permission.
+                case "system.cpuUsage":
+                    return Api.SystemMetrics.CpuUsage() is { } usage ? Json.Stringify(JsonValue.Create(usage)) : throw new InvalidOperationException("[unavailable] CPU usage could not be measured");
+                case "system.networkThroughput":
+                    return Api.SystemMetrics.NetworkThroughput() is { } rates
+                        ? Json.Stringify(new JsonObject { ["receivedBytesPerSecond"] = rates.Received, ["sentBytesPerSecond"] = rates.Sent })
+                        : throw new InvalidOperationException("[unavailable] Network throughput could not be measured");
                 case "session.appearance": request.Session.ReadAppearance = true; return null;
                 case "log.log" or "log.error":
                     if (nativeLogs.Count < 500) nativeLogs.Add(new LogEntry(operation["log.".Length..], payload ?? ""));
@@ -164,7 +173,7 @@ public sealed class ScriptExecutor(SharedScripts scripts)
                 ["config"] = Json.Stringify(Configuration(request)),
                 ["code"] = request.Prepared.Code,
                 ["timeoutMilliseconds"] = request.TimeoutMilliseconds,
-                ["supportedAPIs"] = Json.Array(request.Modules.SelectMany(module => module.Apis).Distinct()),
+                ["supportedAPIs"] = Json.Array(MeasuredSystemAPIs.Concat(request.Modules.SelectMany(module => module.Apis)).Distinct()),
                 ["platformName"] = PlatformName,
             };
             engine.Call("__swBoot", token, Json.Stringify(job));

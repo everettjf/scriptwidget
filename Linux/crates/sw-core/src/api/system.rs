@@ -15,10 +15,15 @@
 //! - `lowPowerMode` is true when the kernel's platform profile is `low-power`.
 //! - `screen` is whatever the host passes in: the runtime has no display
 //!   connection of its own.
+//!
+//! `$system.cpuUsage()` and `$system.networkThroughput()` (runtime 1.8) are
+//! not part of the snapshot: they are measured when a script asks, from two
+//! reads of `/proc/stat` and `/proc/net/dev` a short window apart.
 
 use std::ffi::CString;
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::Mutex;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::{Value, json};
 
@@ -100,6 +105,127 @@ pub fn system_from(root: &Path) -> Object {
         "processorCount": configured_processors().max(active),
         "activeProcessorCount": active,
     }))
+}
+
+/// The time between the two samples of a measurement.
+pub const METRICS_WINDOW: Duration = Duration::from_millis(200);
+/// A measurement is reused for this long, so a script that asks again is not slowed down again.
+const METRICS_REUSE: Duration = Duration::from_secs(1);
+
+/// Cumulative busy and total jiffies of all processors, from the `cpu` line of `/proc/stat`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CpuTimes {
+    pub busy: u64,
+    pub total: u64,
+}
+
+/// Reads the `cpu` line of a `/proc/stat` text. Idle and iowait are not busy;
+/// guest time is already part of user time and is not counted twice.
+pub fn parse_cpu_times(text: &str) -> Option<CpuTimes> {
+    let line = text.lines().find(|line| line.split_whitespace().next() == Some("cpu"))?;
+    let fields: Vec<u64> = line.split_whitespace().skip(1).take(8).map(|field| field.parse::<u64>().ok()).collect::<Option<_>>()?;
+    if fields.len() < 4 {
+        return None;
+    }
+    let total = fields.iter().fold(0u64, |sum, value| sum.saturating_add(*value));
+    let idle = fields[3].saturating_add(fields.get(4).copied().unwrap_or(0));
+    Some(CpuTimes { busy: total.saturating_sub(idle), total })
+}
+
+/// Busy share between two samples, 0…1. A counter that went back counts as no time.
+pub fn cpu_usage_between(before: CpuTimes, after: CpuTimes) -> f64 {
+    let total = after.total.saturating_sub(before.total);
+    if total == 0 {
+        return 0.0;
+    }
+    (after.busy.saturating_sub(before.busy) as f64 / total as f64).clamp(0.0, 1.0)
+}
+
+/// Received and sent bytes of each interface in a `/proc/net/dev` text, loopback left out.
+pub fn parse_network_bytes(text: &str) -> Vec<(String, u64, u64)> {
+    text.lines()
+        .filter_map(|line| {
+            let (name, counters) = line.split_once(':')?;
+            let name = name.trim();
+            if name.is_empty() || name == "lo" {
+                return None;
+            }
+            let fields: Vec<u64> = counters.split_whitespace().map(|field| field.parse::<u64>().ok()).collect::<Option<_>>()?;
+            // Receive: bytes packets errs drop fifo frame compressed multicast; then transmit, bytes first.
+            Some((name.to_owned(), *fields.first()?, *fields.get(8)?))
+        })
+        .collect()
+}
+
+/// Bytes per second received and sent over `seconds`, summed over the
+/// interfaces present in both samples. A counter that went back (an
+/// interface that was reset) counts as no traffic.
+pub fn network_throughput_between(before: &[(String, u64, u64)], after: &[(String, u64, u64)], seconds: f64) -> Option<(f64, f64)> {
+    if !seconds.is_finite() || seconds <= 0.0 {
+        return None;
+    }
+    let (mut received, mut sent) = (0u64, 0u64);
+    for (name, new_received, new_sent) in after {
+        let Some((_, old_received, old_sent)) = before.iter().find(|(old, _, _)| old == name) else { continue };
+        received = received.saturating_add(new_received.saturating_sub(*old_received));
+        sent = sent.saturating_add(new_sent.saturating_sub(*old_sent));
+    }
+    Some((received as f64 / seconds, sent as f64 / seconds))
+}
+
+/// Whether this machine can answer `$system.cpuUsage()` and `$system.networkThroughput()`.
+pub fn metrics_supported() -> bool {
+    metrics_supported_from(Path::new("/"))
+}
+
+/// `metrics_supported` with the system files read below `root`, for tests.
+pub fn metrics_supported_from(root: &Path) -> bool {
+    read(root, "proc/stat").as_deref().and_then(parse_cpu_times).is_some() && read(root, "proc/net/dev").is_some()
+}
+
+/// `$system.cpuUsage()`: the whole machine's busy share over [`METRICS_WINDOW`].
+pub fn cpu_usage() -> Option<f64> {
+    static LAST: Mutex<Option<(Instant, f64)>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some((time, value)) = *last
+        && time.elapsed() < METRICS_REUSE
+    {
+        return Some(value);
+    }
+    let value = cpu_usage_from(Path::new("/"), METRICS_WINDOW)?;
+    *last = Some((Instant::now(), value));
+    Some(value)
+}
+
+/// `$system.networkThroughput()`: bytes per second received and sent over [`METRICS_WINDOW`].
+pub fn network_throughput() -> Option<(f64, f64)> {
+    static LAST: Mutex<Option<(Instant, (f64, f64))>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some((time, value)) = *last
+        && time.elapsed() < METRICS_REUSE
+    {
+        return Some(value);
+    }
+    let value = network_throughput_from(Path::new("/"), METRICS_WINDOW)?;
+    *last = Some((Instant::now(), value));
+    Some(value)
+}
+
+/// `cpu_usage` with the system files read below `root` and no reuse, for tests.
+pub fn cpu_usage_from(root: &Path, window: Duration) -> Option<f64> {
+    let before = parse_cpu_times(&read(root, "proc/stat")?)?;
+    std::thread::sleep(window);
+    let after = parse_cpu_times(&read(root, "proc/stat")?)?;
+    Some(cpu_usage_between(before, after))
+}
+
+/// `network_throughput` with the system files read below `root` and no reuse, for tests.
+pub fn network_throughput_from(root: &Path, window: Duration) -> Option<(f64, f64)> {
+    let before = parse_network_bytes(&read(root, "proc/net/dev")?);
+    let started = Instant::now();
+    std::thread::sleep(window);
+    let after = parse_network_bytes(&read(root, "proc/net/dev")?);
+    network_throughput_between(&before, &after, started.elapsed().as_secs_f64())
 }
 
 fn object(value: Value) -> Object {

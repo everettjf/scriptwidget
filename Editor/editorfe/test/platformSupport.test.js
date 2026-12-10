@@ -17,7 +17,8 @@ test("every API is in one row and every row answers for every system", () => {
 
 test("the Apple columns agree with the data API catalog", () => {
   for (const item of dataAPICatalog) {
-    const row = platformRow(`$${item.group}`);
+    // A method with a row of its own answers for itself; the rest follow their API's row.
+    const row = platformRow(item.id) ?? platformRow(`$${item.group}`);
     assert.ok(row, item.group);
     assert.equal(row.ios !== false, item.platforms.includes("ios"), item.id);
     assert.equal(row.macos !== false, item.platforms.includes("macos"), item.id);
