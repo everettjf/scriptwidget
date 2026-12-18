@@ -123,18 +123,18 @@ struct ScriptCodePreviewView: View {
                     scrollAxes: isEmbeddedInScrollView ? .horizontal : [.horizontal, .vertical]
                 )
             } else {
-                ZStack {
-                    Color(.secondarySystemGroupedBackground)
-                    if isEmbeddedInScrollView {
-                        ViewThatFits(in: .horizontal) {
-                            preview
-                            ScrollView(.horizontal) { preview }
-                        }
-                    } else {
+                let size = WidgetSizeHelper.size(Int32(widgetSizeType))
+                if isEmbeddedInScrollView {
+                    ViewThatFits(in: .horizontal) {
                         preview
+                        ScrollView(.horizontal) { preview }
                     }
+                    .frame(maxWidth: .infinity, minHeight: size.height + 48)
+                    .background(Color(.secondarySystemGroupedBackground))
+                } else {
+                    WidgetPreviewViewport(canvas: size) { preview }
+                        .background(Color(.secondarySystemGroupedBackground))
                 }
-                .frame(minHeight: WidgetSizeHelper.size(Int32(widgetSizeType)).height + 48)
             }
         }
         .overlay(alignment: .bottomTrailing) {
@@ -296,6 +296,26 @@ struct ScriptCodePreviewView: View {
     
     
     
+}
+
+// Keep the widget at its real layout size. Only the viewport participates
+// in sheet and split-panel sizing, including a restored Extra Large selection.
+private struct WidgetPreviewViewport<Content: View>: View {
+    let canvas: CGSize
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        GeometryReader { proxy in
+            let scale = min(1, max(0, proxy.size.width - 16) / max(1, canvas.width),
+                            max(0, proxy.size.height - 48) / max(1, canvas.height))
+            content()
+                .scaleEffect(scale)
+                .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+        }
+        .frame(minHeight: min(120, canvas.height + 48), idealHeight: canvas.height + 48,
+               maxHeight: canvas.height + 48)
+        .clipped()
+    }
 }
 
 private struct ScriptCodeAllSizesPreview: View {
