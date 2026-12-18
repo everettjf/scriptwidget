@@ -1,0 +1,10 @@
+{
+  "description": "An upright moon travels around a planet.",
+  "category": "fun",
+  "tags": [
+    "animation",
+    "path"
+  ],
+  "difficulty": "advanced",
+  "icon": "moon.stars.fill"
+}

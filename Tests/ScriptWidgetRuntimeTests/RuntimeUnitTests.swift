@@ -6487,6 +6487,79 @@ final class PublicAnimationTests: XCTestCase {
         XCTAssertEqual(ScriptWidgetAnimationPhase.clockAngle(type:"clockHour",date:after,timeZone:ny),90,accuracy:0.00001)
         XCTAssertEqual(ScriptWidgetAnimationPhase.clockAngle(type:"clockMiniute",date:after,timeZone:ny),ScriptWidgetAnimationPhase.clockAngle(type:"clockMinute",date:after,timeZone:ny))
     }
+    func testMotionPathInterpolatesClosedCyclesAndRejectsInvalidSamples() throws {
+        let samples = [[-40,12],[-32,-23],[5,-34],[38,-12],[18,4],[27,35],[-17,30]]
+        for count in [3, 5, 7] {
+            let points = Array(samples.prefix(count))
+            let path = try XCTUnwrap(ScriptWidgetMotionPath(["duration": count, "points": points]))
+            for step in -count...count {
+                let sample = points[(step + count) % count]
+                let offset = path.offset(at: epoch.addingTimeInterval(Double(step)))
+                XCTAssertEqual(offset.width, Double(sample[0]), accuracy: 1e-8)
+                XCTAssertEqual(offset.height, Double(sample[1]), accuracy: 1e-8)
+            }
+            XCTAssertLessThanOrEqual(path.arms.count, count - 1)
+        }
+        for duration: Any in [true, "5", 1, 3601, Double.infinity, Double.nan] {
+            XCTAssertNil(ScriptWidgetMotionPath(["duration": duration, "points": samples]))
+        }
+        for points: Any in [[], Array(samples.prefix(4)), samples + samples,
+                            [[0,0],[0,0],[257,0]], [[0,0],[0,0],[0]], [[0,0],[0,0],[0,true]]] {
+            XCTAssertNil(ScriptWidgetMotionPath(["duration": 6, "points": points]))
+        }
+    }
+
+    @MainActor func testMotionPathComposedRotationsKeepPayloadUpright() throws {
+        let json = #"{"type":"path","duration":5,"points":[[0,0],[20,12],[9,-12],[-15,5],[-22,-8]]}"#
+        let path = try XCTUnwrap(ScriptWidgetMotionPath(
+            try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])))
+        let element = ScriptWidgetRuntimeElement(tagString: "rect", props: ["animation": "animation:" + json], children: nil)
+        // An off-center dot exposes unintended rotation as well as translation.
+        let dot = Color.red.frame(width: 6, height: 6).offset(x: 8, y: 4).frame(width: 24, height: 24)
+        func position<V: View>(_ view: V) throws -> CGPoint {
+            let renderer = ImageRenderer(content: view.frame(width: 100, height: 100))
+            renderer.scale = 1
+            let image = try XCTUnwrap(renderer.cgImage)
+            var bytes = [UInt8](repeating: 0, count: 100 * 100 * 4)
+            let context = try XCTUnwrap(CGContext(data: &bytes, width: 100, height: 100,
+                bitsPerComponent: 8, bytesPerRow: 400, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: 100, height: 100))
+            var x = 0, y = 0, total = 0
+            for index in 0..<10000 {
+                let alpha = bytes[4 * index + 3]
+                x += index % 100 * Int(alpha)
+                y += index / 100 * Int(alpha)
+                total += Int(alpha)
+            }
+            XCTAssertGreaterThan(total, 1000)
+            return CGPoint(x: Double(x) / Double(max(total, 1)), y: Double(y) / Double(max(total, 1)))
+        }
+        let rest = try position(dot)
+        for time in [0.0, 1, 2.35, 4, 5] {
+            let date = epoch.addingTimeInterval(time)
+            var intervals = [Double]()
+            let composed = try XCTUnwrap(path.compose(AnyView(dot)) { view, interval in
+                intervals.append(interval)
+                return AnyView(view.rotationEffect(.degrees(time / interval * 180)))
+            })
+            XCTAssertLessThanOrEqual(intervals.count, 5)
+            let pose = dot.modifier(ScriptWidgetAttributeAnimationModifier(element, referenceDate: date))
+            let fixed = try position(pose.environment(\.scriptWidgetVisualAccessibility, .init(reduceMotion: false)))
+            let actual = try position(composed)
+            XCTAssertEqual(actual.x, fixed.x, accuracy: 0.6)
+            XCTAssertEqual(actual.y, fixed.y, accuracy: 0.6)
+            if time == 1 {
+                XCTAssertEqual(fixed.x - rest.x, 20, accuracy: 0.6)
+                XCTAssertEqual(fixed.y - rest.y, 12, accuracy: 0.6)
+                let reduced = try position(pose.environment(\.scriptWidgetVisualAccessibility, .init(reduceMotion: true)))
+                XCTAssertEqual(reduced, rest)
+                XCTAssertEqual(try position(pose.environment(\.isLuminanceReduced, true)), rest)
+            }
+        }
+        XCTAssertNil(path.compose(AnyView(dot)) { _, _ in nil })
+    }
+
     func testSwingFiniteLimitsSignedDistanceAndRestPose() {
         for (time, expected): (Double,Double) in [(0,0),(0.5,10),(1,0),(1.5,-10),(2,0)] {
             XCTAssertEqual(ScriptWidgetAnimationPhase.swing(elapsed:time,duration:1,distance:10),expected,accuracy:0.00001)

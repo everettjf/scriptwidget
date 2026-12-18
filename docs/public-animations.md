@@ -1,5 +1,7 @@
 # Clock, swing and GIF scheduling
 
+See [Looping paths on Apple widgets](widget-motion-paths.md) for experimental multi-point motion, three examples and the archive feasibility study.
+
 > **Home Screen motion (November 2026).** WidgetKit does not run `TimelineView` in a widget, so the public path below left every Home Screen clock and swing at rest. Inside the widget extension, clock hands, custom intervals and swings again use WidgetKit's clock-hand effect (`_ClockHandRotationEffect`), looked up by name in `ClockHandRotationEffect.swift` only. When a system release no longer has it, or a test or preview fixes the date, the public path is used. A swing is built from three of those rotations, as before October 2026. The effect is created by decoding JSON, and its format changed: from iOS 26 `period` is the seconds of one full turn and `anchor` is `[x, y]`; earlier systems took `{"custom": {"_0": n}}` and `{"x", "y"}`. The forms are tried newest first and the first that decodes is kept; a custom interval `n` is still half a turn, so it is sent as `2n` seconds. Verified moving on the Home Screen of an iPhone 11 on iOS 26.0.1 (November 22, 2026). macOS WidgetKit has the same effect in the same format, so the Mac widget extension uses it too; verified moving on a Mac desktop running macOS 27.2 (November 22, 2026). The apps' own previews, Reduce Motion and the Always On display are unchanged. `Scripts/validate-release.mjs` keeps the private name confined to that file and that file to the widget extension.
 
 
