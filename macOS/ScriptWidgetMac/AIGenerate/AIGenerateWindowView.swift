@@ -217,6 +217,7 @@ private struct AIConversationWindowContent: View {
                 session.cancel()
                 onOpen(next)
             }
+            AIImageComposer(session: session)
             composer
         }
     }
@@ -350,15 +351,15 @@ private struct AIConversationWindowContent: View {
     }
 
     private var canSend: Bool {
-        isConfigured && !session.isRunning
+        !session.preparingImage && isConfigured && !session.isRunning
             && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func sendDraft() {
         guard canSend else { return }
-        let text = draftText
-        draftText = ""
-        session.send(text)
+        if session.send(draftText, images: session.draftImages) {
+            draftText = ""
+        }
     }
 
     // MARK: - preview

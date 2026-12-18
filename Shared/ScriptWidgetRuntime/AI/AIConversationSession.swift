@@ -107,6 +107,37 @@ final class AIConversationSession: ObservableObject {
         if let previewPackageURL { try? FileManager.default.removeItem(at: previewPackageURL) }
     }
 
+    // Images belong to a single draft and destination. Keep recent thumbnails
+    // in memory separately from the persisted text transcript.
+    @Published private(set) var draftImages: [AIReferenceImage] = []
+    @Published private(set) var turnImages: [UUID: [AIReferenceImage]] = [:]
+    @Published var imageNotice: String?
+    @Published var preparingImage = false
+    private var destination: URL?
+    var imageHost: String? { draftImages.isEmpty ? nil : destination?.host }
+
+    func attach(_ image: AIReferenceImage) {
+        guard !isRunning, draftImages.count < AIReferenceImage.limit else {
+            imageNotice = "Attach up to three images before sending."
+            return
+        }
+        let profile = loadSettings().profile
+        guard let url = profile.imageEndpoint else {
+            imageNotice = "Choose an HTTPS OpenAI-compatible or Anthropic profile with a vision model."
+            return
+        }
+        guard draftImages.isEmpty || destination == url else {
+            imageNotice = "The provider changed. Remove and reattach your images."
+            return
+        }
+        destination = url
+        draftImages.append(image)
+    }
+
+    func removeImage(_ id: UUID) {
+        draftImages.removeAll { $0.id == id }
+    }
+
     // MARK: - turns
 
     /// Takes over what the editor holds when it is not the current version, so
@@ -123,10 +154,19 @@ final class AIConversationSession: ObservableObject {
     }
 
     /// Sends a new request, continuing from the current version.
-    func send(_ text: String, runtimeDiagnostic: String? = nil) {
+    @discardableResult
+    func send(_ text: String, runtimeDiagnostic: String? = nil, images: [AIReferenceImage] = []) -> Bool {
         let request = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !request.isEmpty, !isRunning else { return }
+        guard !request.isEmpty, !isRunning else { return false }
 
+        let settings = loadSettings()
+        if !images.isEmpty {
+            guard let destination, destination == settings.profile.imageEndpoint,
+                  images.map(\.id) == draftImages.map(\.id) else {
+                imageNotice = "The provider or attachments changed. Check the images and try again."
+                return false
+            }
+        }
         let base = conversation.currentVersion
         let turn = conversation.beginTurn(request: request)
         // Read after beginTurn: it drops the branch the user walked away from.
@@ -140,10 +180,18 @@ final class AIConversationSession: ObservableObject {
             skillsText: skillsText(Set(conversation.skillIDs)),
             size: conversation.size,
             currentDomains: base?.networkDomains ?? [],
-            runtimeDiagnostic: runtimeDiagnostic
+            runtimeDiagnostic: runtimeDiagnostic,
+            images: images
         )
+        if !images.isEmpty {
+            turnImages[turn.id] = images
+            draftImages = []
+        }
+        let recent = Set(conversation.turns.suffix(4).map(\.id))
+        turnImages = turnImages.filter { recent.contains($0.key) }
         persist()
-        run(turnID: turn.id, context: context)
+        run(turnID: turn.id, context: context, settings: settings)
+        return true
     }
 
     /// Sends a turn that did not succeed once more, from the version it started from.
@@ -204,7 +252,7 @@ final class AIConversationSession: ObservableObject {
 
     // MARK: - private
 
-    private func run(turnID: UUID, context: AITurnContext) {
+    private func run(turnID: UUID, context: AITurnContext, settings: AISettings) {
         let generation = UUID()
         self.generation = generation
         attemptLogs = []
@@ -213,7 +261,6 @@ final class AIConversationSession: ObservableObject {
         liveText = ""
         activity = .thinking(attempt: 1)
 
-        let settings = loadSettings()
         let request = AgentLoopRequest(
             mode: .turn(context),
             size: conversation.size,

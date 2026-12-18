@@ -108,7 +108,7 @@ final class AgentLoop {
             )
             latestCode = currentCode
         case .turn(let context):
-            firstUserMessage = AIMessage(role: .user, content: PromptBuilder.userPromptTurn(context))
+            firstUserMessage = AIMessage(role: .user, content: PromptBuilder.userPromptTurn(context), images: context.images)
             latestCode = context.currentCode
         }
         let isTurn: Bool

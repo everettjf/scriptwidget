@@ -8,6 +8,18 @@ Making a widget with AI is a conversation about one widget: describe it, look at
 
 iPhone and iPad have the same conversation, see [On iPhone and iPad](#on-iphone-and-ipad), and so do the Android app, see [On Android](#on-android), and the Linux app, see [On Linux](#on-linux).
 
+## Reference images on iPhone, iPad and Mac
+
+Choose **Attach Image** in Generate with AI or the editor Copilot. Select a file or photo, capture the current AI preview, or paste an image on Mac. Add up to three, then describe the change in words. Check the destination and thumbnails before sending. Use the × to remove a picture. Capturing a preview adds a draft attachment and does not send it.
+
+Choose a vision model on an HTTPS OpenAI-compatible or Anthropic profile. Some models on those endpoints accept only text. Apple Private Cloud Compute and the dedicated Ollama profile are text-only here. Images can increase provider charges.
+
+The app accepts images up to 12 MiB and 50 megapixels each. It sends a JPEG up to 1024 pixels on its longest edge, with source metadata removed. Visible personal information remains visible to the provider. The same images accompany automatic repairs and a possible retry without streaming. Later turns and manual retries use text only unless you attach images again. Thumbnails for the last four turns stay in memory during the session. Saved conversations and packages omit attachment bytes. Generated text or code may still describe the images.
+
+| iPhone conversation | Mac attachment controls with two example images |
+| --- | --- |
+| ![Attach Image above the iPhone message field](images/ai-image-iphone.png) | ![Mac draft with two removable thumbnails and the destination host](images/ai-image-composer-mac.png) |
+
 ## Using it
 
 1. Open **Generate with AI** from the sidebar menu, the empty window or the File menu.

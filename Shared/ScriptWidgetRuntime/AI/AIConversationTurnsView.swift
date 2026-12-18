@@ -9,6 +9,10 @@
 //
 
 import SwiftUI
+import PhotosUI
+import UniformTypeIdentifiers
+import ImageIO
+import CoreTransferable
 
 struct AIConversationTurnsView: View {
     @ObservedObject var session: AIConversationSession
@@ -43,6 +47,9 @@ struct AIConversationTurnsView: View {
     @ViewBuilder
     private func turnView(_ turn: AIConversationTurn) -> some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let images = session.turnImages[turn.id] {
+                AIImageStrip(images: images).frame(maxWidth: .infinity, alignment: .trailing)
+            }
             HStack {
                 Spacer(minLength: 40)
                 Text(turn.request)
@@ -166,7 +173,7 @@ struct AIConversationTurnsView: View {
     }
 
     private func retryButton(_ turn: AIConversationTurn, title: LocalizedStringKey) -> some View {
-        Button(title, systemImage: "arrow.clockwise") { session.retry(turnID: turn.id) }
+        Button(session.turnImages[turn.id] == nil ? title : "Retry Text Only", systemImage: "arrow.clockwise") { session.retry(turnID: turn.id) }
             .controlSize(.small)
             .disabled(session.isRunning || !canSend)
     }
@@ -220,6 +227,145 @@ struct AIConversationUsageNotice: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .accessibilityElement(children: .contain)
+        }
+    }
+}
+
+
+extension AIConversationSession {
+    func referencePreview(colorScheme: ColorScheme) throws -> AIReferenceImage {
+        guard let previewElement, let previewPackage else {
+            throw AIClientError.upstream("There is no preview.")
+        }
+        let size = conversation.size.previewSize
+        let context = ScriptWidgetElementContext(runtime: nil, debugMode: false,
+            scriptName: "AI Preview", scriptParameter: "", package: previewPackage)
+        let view = ScriptWidgetElementView(element: previewElement, context: context)
+            .frame(width: size.width, height: size.height)
+            .background(.background)
+            .environment(\.colorScheme, colorScheme)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = min(2, 1024 / max(size.width, size.height))
+        let bytes = NSMutableData()
+        guard let image = renderer.cgImage,
+              let writer = CGImageDestinationCreateWithData(bytes, "public.png" as CFString, 1, nil)
+        else { throw AIClientError.upstream("Preview unavailable.") }
+        CGImageDestinationAddImage(writer, image, nil)
+        guard CGImageDestinationFinalize(writer) else { throw AIClientError.upstream("Preview unavailable.") }
+        return try AIReferenceImage(data: bytes as Data)
+    }
+}
+
+extension AIReferenceImage: Transferable {
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .image) { file in
+            try Self.read(file.file)
+        }
+    }
+}
+
+private struct AIImageStrip: View {
+    let images: [AIReferenceImage]
+    var remove: ((UUID) -> Void)?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(images) { image in
+                if let source = CGImageSourceCreateWithData(image.jpeg as CFData, nil),
+                   let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                       kCGImageSourceCreateThumbnailFromImageAlways: true,
+                       kCGImageSourceThumbnailMaxPixelSize: 120
+                   ] as CFDictionary) {
+                    Image(thumbnail, scale: 2, label: Text("Reference image"))
+                        .resizable().scaledToFit().frame(width: 48, height: 48)
+                        .overlay(alignment: .topTrailing) {
+                            if let remove {
+                                Button { remove(image.id) } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .symbolRenderingMode(.palette).foregroundStyle(.white, .black)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Remove image")
+                            }
+                        }
+                }
+            }
+        }
+    }
+}
+
+struct AIImageComposer: View {
+    @ObservedObject var session: AIConversationSession
+    @State private var files = false
+    @State private var photos = false
+    @State private var photo: PhotosPickerItem?
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Menu {
+                    Button("Current Preview", systemImage: "rectangle.dashed") {
+                        do { session.attach(try session.referencePreview(colorScheme: colorScheme)) }
+                        catch { session.imageNotice = "The current preview could not be captured." }
+                    }
+                    .disabled(session.previewElement == nil)
+                    Button("Photos", systemImage: "photo") { photos = true }
+                    Button("Files", systemImage: "folder") { files = true }
+                    #if os(macOS)
+                    Button("Paste Image", systemImage: "clipboard") {
+                        let board = NSPasteboard.general
+                        guard let data = board.data(forType: .png) ?? board.data(forType: .tiff) else {
+                            session.imageNotice = "Copy an image first."
+                            return
+                        }
+                        prepare { try AIReferenceImage(data: data) }
+                    }
+                    #endif
+                } label: {
+                    Label("Attach Image", systemImage: "paperclip")
+                }
+                .fixedSize()
+                .disabled(session.preparingImage || session.isRunning || session.draftImages.count >= AIReferenceImage.limit)
+                if session.preparingImage { ProgressView().controlSize(.small) }
+                Spacer(minLength: 0)
+            }
+            if let host = session.imageHost {
+                AIImageStrip(images: session.draftImages, remove: session.removeImage)
+                Text("Send to \(host) with this request and its automatic repairs. Requires a vision model.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 10)
+        .fileImporter(isPresented: $files, allowedContentTypes: [.image]) { result in
+            if case .success(let url) = result { prepare { try AIReferenceImage.read(url) } }
+            if case .failure = result { session.imageNotice = "The image could not be opened." }
+        }
+        .photosPicker(isPresented: $photos, selection: $photo, matching: .images)
+        .onChange(of: photo) { item in
+            guard let item else { return }
+            photo = nil
+            prepare {
+                guard let image = try await item.loadTransferable(type: AIReferenceImage.self)
+                else { throw AIClientError.upstream("Unsupported image.") }
+                return image
+            }
+        }
+        .alert("Image attachment", isPresented: Binding(
+            get: { session.imageNotice != nil }, set: { if !$0 { session.imageNotice = nil } }
+        )) { Button("OK") {} } message: { Text(session.imageNotice ?? "") }
+    }
+
+    private func prepare(_ read: @escaping @Sendable () async throws -> AIReferenceImage) {
+        session.preparingImage = true
+        Task {
+            defer { session.preparingImage = false }
+            do {
+                let image = try await Task.detached(priority: .userInitiated) { try await read() }.value
+                session.attach(image)
+            } catch {
+                session.imageNotice = "Choose a readable image under 12 MB and 50 megapixels."
+            }
         }
     }
 }

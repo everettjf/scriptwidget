@@ -8,6 +8,8 @@
 //
 
 import XCTest
+import ImageIO
+import SwiftUI
 @testable import ScriptWidget
 
 final class AIProviderTests: XCTestCase {
@@ -170,6 +172,57 @@ final class AIProviderTests: XCTestCase {
         let decoded = try JSONDecoder().decode(AIProfile.self, from: data)
         XCTAssertEqual(decoded.providerKind, .anthropic)
         XCTAssertEqual(decoded.apiKey, "", "the key lives in the Keychain")
+    }
+
+    @MainActor
+    func testReferenceImageFormatsAndLimits() async throws {
+        let renderer = ImageRenderer(content: Color.orange.frame(width: 2048, height: 512))
+        let source = try XCTUnwrap(renderer.cgImage)
+        let raw = NSMutableData()
+        let writer = try XCTUnwrap(CGImageDestinationCreateWithData(raw, "public.jpeg" as CFString, 1, nil))
+        CGImageDestinationAddImage(writer, source, [
+            kCGImagePropertyExifDictionary: [kCGImagePropertyExifUserComment: "remove-this-marker"]
+        ] as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(writer))
+        XCTAssertNotNil((raw as Data).range(of: Data("remove-this-marker".utf8)))
+        let image = try AIReferenceImage(data: raw as Data)
+        XCTAssertNil(image.jpeg.range(of: Data("remove-this-marker".utf8)))
+        let decoded = try XCTUnwrap(CGImageSourceCreateWithData(image.jpeg as CFData, nil))
+        let pixels = try XCTUnwrap(CGImageSourceCreateImageAtIndex(decoded, 0, nil))
+        XCTAssertEqual(pixels.width, 1024)
+        XCTAssertEqual(pixels.height, 256)
+        XCTAssertThrowsError(try AIReferenceImage(data: Data([1, 2])))
+        XCTAssertThrowsError(try AIReferenceImage(data: Data(count: AIReferenceImage.inputLimit + 1)))
+        let message = AIMessage(role: .user, content: "Draw", images: [image, image])
+        for var settings in [anthropicSettings(), openAISettings(host: "openai.test")] {
+            let client = AIClient()
+            do {
+                _ = try await client.makeChatRequest(messages: [message], settings: settings, stream: false)
+                XCTFail("Unexpected image on an HTTP endpoint")
+            } catch AIClientError.upstream { }
+            settings.profile.baseURL = "https://example.org"
+            for stream in [true, false] {
+                let request = try await client.makeChatRequest(messages: [
+                    AIMessage(role: .system, content: "system"), message
+                ], settings: settings, stream: stream)
+                let rows = try XCTUnwrap(try body(request)["messages"] as? [[String: Any]])
+                let parts = try XCTUnwrap(rows.last?["content"] as? [[String: Any]])
+                XCTAssertEqual(parts.count, 3)
+                XCTAssertEqual(parts.first?["text"] as? String, "Draw")
+                for part in parts.dropFirst() {
+                    if settings.providerKind == .anthropic {
+                        XCTAssertEqual(part["type"] as? String, "image")
+                        let source = try XCTUnwrap(part["source"] as? [String: String])
+                        XCTAssertEqual(source["media_type"], "image/jpeg")
+                        XCTAssertEqual(source["data"], image.jpeg.base64EncodedString())
+                    } else {
+                        XCTAssertEqual(part["type"] as? String, "image_url")
+                        let url = try XCTUnwrap(part["image_url"] as? [String: String])
+                        XCTAssertEqual(url["url"], "data:image/jpeg;base64," + image.jpeg.base64EncodedString())
+                    }
+                }
+            }
+        }
     }
 
     func testAnthropicRequestUsesTheMessagesAPIShape() async throws {

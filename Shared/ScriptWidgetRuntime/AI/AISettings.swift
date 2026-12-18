@@ -90,6 +90,12 @@ struct AIProfile: Identifiable, Equatable {
                   apiKey: "", authMethod: .none, providerKind: .ollama)
     }
 
+    var imageEndpoint: URL? {
+        guard providerKind == .openAICompatible || providerKind == .anthropic,
+              let url = endpointURL, url.scheme?.lowercased() == "https" else { return nil }
+        return url
+    }
+
     var endpointURL: URL? {
         guard let components = URLComponents(string: normalizedBaseURL),
               ["https", "http"].contains(components.scheme?.lowercased() ?? ""),
