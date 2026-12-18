@@ -83,12 +83,126 @@ struct ScriptWidgetAnimationFrame<Content: View>: View {
     }
 }
 
+/// A closed path sampled at equally spaced times. Each Fourier coefficient
+/// is a vector rotating at an integer multiple of the fundamental frequency.
+struct ScriptWidgetMotionPath {
+    let duration: Double
+    let center: CGSize
+    struct Arm {
+        let frequency: Int
+        let vector: CGSize
+    }
+    let arms: [Arm]
+
+    init?(_ json: [String: Any]) {
+        func number(_ value: Any?) -> Double? {
+            guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(),
+                  n.doubleValue.isFinite else { return nil }
+            return n.doubleValue
+        }
+        guard let seconds = number(json["duration"]), (2...3600).contains(seconds),
+              let points = json["points"] as? [Any], [3, 5, 7].contains(points.count) else { return nil }
+        var samples = [CGSize]()
+        for point in points {
+            guard let pair = point as? [Any], pair.count == 2,
+                  let x = number(pair[0]), let y = number(pair[1]),
+                  abs(x) <= 256, abs(y) <= 256 else { return nil }
+            samples.append(CGSize(width: x, height: y))
+        }
+        duration = seconds
+        let count = Double(samples.count)
+        func coefficient(_ frequency: Int) -> CGSize {
+            var sum = CGSize.zero
+            for (index, point) in samples.enumerated() {
+                let angle = -2 * Double.pi * Double(frequency * index) / count
+                sum.width += point.width * cos(angle) - point.height * sin(angle)
+                sum.height += point.width * sin(angle) + point.height * cos(angle)
+            }
+            return CGSize(width: sum.width / count, height: sum.height / count)
+        }
+        center = coefficient(0)
+        // Odd counts give each positive frequency a distinct negative partner.
+        let limit = samples.count / 2
+        arms = (-limit...limit).compactMap { frequency in
+            guard frequency != 0 else { return nil }
+            let vector = coefficient(frequency)
+            guard hypot(vector.width, vector.height) > 1e-9 else { return nil }
+            return Arm(frequency: frequency, vector: vector)
+        }
+    }
+
+    func offset(at date: Date) -> CGSize {
+        let time = date.timeIntervalSinceReferenceDate
+        guard time.isFinite else { return center }
+        let phase = 2 * Double.pi * time.truncatingRemainder(dividingBy: duration) / duration
+        return arms.reduce(center) { sum, arm in
+            let angle = phase * Double(arm.frequency)
+            let v = arm.vector
+            return CGSize(width: sum.width + v.width * cos(angle) - v.height * sin(angle),
+                          height: sum.height + v.width * sin(angle) + v.height * cos(angle))
+        }
+    }
+
+    // Build from the inside out. Cancel the innermost rotation on the
+    // payload so that text stays upright. Each enclosing arm contributes
+    // only the difference between adjacent frequencies.
+    func compose(_ content: AnyView, rotate: (AnyView, Double) -> AnyView?) -> AnyView? {
+        var view = content
+        var previous = 0
+        for arm in arms.reversed() {
+            let delta = previous - arm.frequency
+            guard let turned = rotate(view, duration / (2 * Double(delta))) else { return nil }
+            // Avoid pixel rounding each intermediate offset before rotation.
+            view = AnyView(turned.transformEffect(CGAffineTransform(
+                translationX: arm.vector.width, y: arm.vector.height)))
+            previous = arm.frequency
+        }
+        if previous != 0 {
+            guard let turned = rotate(view, duration / (2 * Double(previous))) else { return nil }
+            view = turned
+        }
+        return AnyView(view.transformEffect(CGAffineTransform(translationX: center.width, y: center.height)))
+    }
+}
+
+private struct ScriptWidgetPathView<Payload: View>: View {
+    let content: Payload
+    let path: ScriptWidgetMotionPath
+    let referenceDate: Date?
+    @Environment(\.scriptWidgetAnimationPreview) private var preview
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isLuminanceReduced) private var luminanceReduced
+    @Environment(\.scriptWidgetVisualAccessibility) private var accessibility
+
+    private var systemView: AnyView? {
+        guard WidgetKitClockHand.isAvailable else { return nil }
+        return path.compose(AnyView(content)) { view, interval in
+            WidgetKitClockHand.apply(view, period: .custom(interval),
+                                     timeZone: TimeZone(secondsFromGMT: 0)!, anchor: .center)
+        }
+    }
+
+    var body: some View {
+        if (accessibility.reduceMotion ?? reduceMotion) || luminanceReduced {
+            content.offset(path.offset(at: Date(timeIntervalSinceReferenceDate: 0)))
+        } else if preview.date == nil, preview.elapsed == nil, let systemView {
+            // A live widget also carries an entry date. Use it only for fallback rendering.
+            systemView
+        } else {
+            ScriptWidgetAnimationFrame(referenceDate: referenceDate) { date, _ in
+                content.offset(path.offset(at: date))
+            }
+        }
+    }
+}
+
 struct ScriptWidgetAttributeAnimationModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
     @Environment(\.scriptWidgetVisualAccessibility) private var preview
     let referenceDate: Date?
     let animationType: String
+    private var path: ScriptWidgetMotionPath?
     let clockTimezone: TimeZone
     let clockAnchor: UnitPoint
     let clockCustomInterval: TimeInterval
@@ -114,6 +228,8 @@ struct ScriptWidgetAttributeAnimationModifier: ViewModifier {
                         if let name = json["timezone"] as? String { zone = Self.getTimezone(timezone:name) }
                         if let name = json["anchor"] as? String { anchor = ScriptWidgetElementPoint.getPointFromPointValue(name) }
                         interval = ScriptWidgetAnimationPhase.period(Self.number(json,"interval") ?? 10)
+                    } else if type == "path" {
+                        path = ScriptWidgetMotionPath(json)
                     } else if type == "swing" {
                         duration = ScriptWidgetAnimationPhase.swingDuration(Self.number(json,"duration") ?? 1)
                         distance = ScriptWidgetAnimationPhase.swingDistance(Self.number(json,"distance") ?? 10)
@@ -133,6 +249,13 @@ struct ScriptWidgetAttributeAnimationModifier: ViewModifier {
         swingDuration = CGFloat(duration); swingDirection = direction; swingDistance = CGFloat(distance)
     }
     @ViewBuilder func body(content: Content) -> some View {
+        if let path {
+            ScriptWidgetPathView(content: content, path: path, referenceDate: referenceDate)
+        } else {
+            existingAnimation(content)
+        }
+    }
+    @ViewBuilder private func existingAnimation(_ content: Content) -> some View {
         #if os(macOS)
         if WidgetKitClockHand.isAvailable {
             // The Mac widget extension moves with WidgetKit's clock-hand effect, like iOS.
