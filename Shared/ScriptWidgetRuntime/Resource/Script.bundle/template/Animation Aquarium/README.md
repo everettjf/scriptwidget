@@ -1,7 +1,7 @@
 # Animation Aquarium
 
-Sea life laid out by hand in rows of emoji. A pufferfish pair, a tropical fish and a bubble swing back and forth with `$animation`.
+Clownfish and yellow tangs swim over a sunlit reef. The background and two transparent fish pictures are original generated assets in the widget’s `image` folder. They work offline. Copy the whole folder when moving the widget.
 
-On the iPhone and iPad Home Screen the motion is drawn by WidgetKit's clock-hand effect, so it keeps moving while the widget is visible. Reduce Motion, the Always On display and the Mac show the scene at rest. Android, Windows and Linux draw the swings with their own renderer, and their timing may differ from iOS.
+Try changing the x and y positions in a `fish` call. The origin is the center of the widget. A negative x moves a fish left. A negative y moves it up. The last two numbers in `swing` set the seconds for half a cycle and the distance in points. A negative distance reverses the initial direction.
 
-Move a creature by adding or removing spaces in its row. Existing user copies are not overwritten.
+Home Screen and desktop motion depends on the host. Reduce Motion, reduced luminance and static previews keep the composition readable at rest. Lock Screen layouts use a still fish. Existing user copies are unchanged.
