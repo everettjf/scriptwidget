@@ -200,6 +200,7 @@ private struct StudioCopilotConversationView: View {
                 applyBar
             }
             Divider()
+            AIImageComposer(session: session)
             composer
         }
         .onAppear {
@@ -393,13 +394,13 @@ private struct StudioCopilotConversationView: View {
             }
             Button("Fix Runtime Error", systemImage: "wrench.and.screwdriver") { send(fixCurrentError: true) }
                 .controlSize(.small)
-                .disabled(!canWork || session.isRunning || isReading || isApplying)
+                .disabled(!canWork || session.preparingImage || session.isRunning || isReading || isApplying)
         }
         .padding(10)
     }
 
     private var canSend: Bool {
-        canWork && !session.isRunning && !isReading && !isApplying
+        !session.preparingImage && canWork && !session.isRunning && !isReading && !isApplying
             && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
@@ -433,16 +434,19 @@ private struct StudioCopilotConversationView: View {
         let request = fixCurrentError && typed.isEmpty
             ? "Fix the current runtime error while keeping the widget's design."
             : typed
-        guard canWork, !request.isEmpty, !session.isRunning, !isReading, !isApplying else { return }
+        guard canWork, !session.preparingImage, !request.isEmpty, !session.isRunning, !isReading, !isApplying else { return }
         let diagnostic = fixCurrentError
             ? PreviewDiagnosticStore.shared.diagnostic(for: package.path.standardizedFileURL.path)
             : nil
         statusMessage = fixCurrentError && diagnostic == nil
             ? String(localized: "No runtime error was recorded; asking the AI to look at the code.")
             : nil
-        draftText = ""
+        let images = session.draftImages
+        let original = draftText
         lookAtEditor { _ in
-            session.send(request, runtimeDiagnostic: diagnostic)
+            if session.send(request, runtimeDiagnostic: diagnostic, images: images), draftText == original {
+                draftText = ""
+            }
         }
     }
 

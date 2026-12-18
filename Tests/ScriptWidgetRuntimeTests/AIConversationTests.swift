@@ -9,6 +9,7 @@
 //
 
 import XCTest
+import ImageIO
 import SwiftUI
 #if os(macOS)
 import AppKit
@@ -47,12 +48,13 @@ final class AIConversationTests: XCTestCase {
 
     private func makeSession(
         _ conversation: AIConversation = AIConversation(),
+        secure: Bool = false,
         skills: String? = nil,
         sandbox: AgentSandboxSetup? = nil
     ) -> AIConversationSession {
         let client = AIClient(session: urlSession)
         var profile = AIProfile.makeDefault()
-        profile.baseURL = "http://conversation.test"
+        profile.baseURL = secure ? "https://conversation.test" : "http://conversation.test"
         profile.model = "stub-model"
         profile.apiKey = Self.secret
         let settings = AISettings(profile: profile, maxIterations: 20, temperature: 0)
@@ -142,6 +144,59 @@ final class AIConversationTests: XCTestCase {
     }
 
     // MARK: - turns
+
+    func testImagesStayInOneTurn() async throws {
+        ConversationProviderStub.enqueue([reply("Made a greeting.", Self.goodWidget),
+                                          reply("Added a line.", Self.betterWidget)])
+        let session = makeSession(secure: true)
+        let renderer = ImageRenderer(content: ZStack {
+            Color.indigo
+            Image(systemName: "sun.max.fill").font(.largeTitle).foregroundStyle(.yellow)
+        }.frame(width: 112, height: 112))
+        let pixels = try XCTUnwrap(renderer.cgImage)
+        let data = NSMutableData()
+        let writer = try XCTUnwrap(CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(writer, pixels, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(writer))
+        let image = try AIReferenceImage(data: data as Data)
+        var settings = AISettings.default
+        settings.profile.baseURL = "https://first.test"
+        let changed = AIConversationSession(store: store, loadSettings: { settings })
+        changed.attach(image)
+        XCTAssertEqual(changed.draftImages.count, 1)
+        settings.profile.baseURL = "https://second.test"
+        XCTAssertFalse(changed.send("Test", images: changed.draftImages))
+        XCTAssertTrue(changed.conversation.turns.isEmpty)
+        XCTAssertEqual(changed.draftImages.count, 1)
+        let insecure = makeSession()
+        insecure.attach(image)
+        XCTAssertTrue(insecure.draftImages.isEmpty)
+        for _ in 0...AIReferenceImage.limit { session.attach(try AIReferenceImage(data: data as Data)) }
+        XCTAssertEqual(session.draftImages.count, 3)
+        XCTAssertNotNil(session.imageNotice)
+        session.imageNotice = nil
+        session.removeImage(try XCTUnwrap(session.draftImages.first?.id))
+        XCTAssertEqual(session.draftImages.count, 2)
+        if let folder = ProcessInfo.processInfo.environment["SW_IMAGE_SNAPSHOT"] {
+            let output = URL(fileURLWithPath: folder)
+            try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+            try await snapshot(AIImageComposer(session: session).frame(width: 310),
+                               to: output.appendingPathComponent("composer.png"))
+        }
+        session.send("A greeting", images: session.draftImages)
+        await session.settle()
+        XCTAssertEqual(session.conversation.turns.last?.status, .succeeded)
+        XCTAssertTrue(session.draftImages.isEmpty)
+        XCTAssertEqual(session.turnImages.values.first?.count, 2)
+        XCTAssertFalse(try session.referencePreview(colorScheme: .light).jpeg.isEmpty)
+        XCTAssertTrue(ConversationProviderStub.bodies.first?.contains("[image]") == true)
+        let saved = try JSONEncoder().encode(session.conversation)
+        XCTAssertFalse(String(decoding: saved, as: UTF8.self).contains(image.jpeg.base64EncodedString().prefix(32)))
+        session.send("Another line")
+        await session.settle()
+        XCTAssertEqual(ConversationProviderStub.bodies.count, 2)
+        XCTAssertFalse(ConversationProviderStub.bodies.last?.contains("[image]") == true)
+    }
 
     func testSecondTurnSendsHistoryAndCurrentSourceAndMakesVersionTwo() async {
         ConversationProviderStub.enqueue([
@@ -1577,7 +1632,11 @@ final class ConversationProviderStub: URLProtocol {
         let wantsStream = object?["stream"] as? Bool ?? false
         // The JSON body escapes the text; undo that so tests can search for it.
         let messages = object?["messages"] as? [[String: Any]]
-        let text = (messages ?? []).compactMap { $0["content"] as? String }.joined(separator: "\n---\n")
+        let text = (messages ?? []).compactMap { row -> String? in
+            if let parts = row["content"] as? [[String: Any]],
+               parts.contains(where: { $0["type"] as? String == "image_url" }) { return "[image]" }
+            return row["content"] as? String
+        }.joined(separator: "\n---\n")
         let next: Reply? = Self.lock.withLock {
             // A server without streaming refuses the streamed form and is asked again.
             if wantsStream, case .plainOnly = Self.queue.first {

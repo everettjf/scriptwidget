@@ -13,10 +13,60 @@
 //
 
 import Foundation
+import ImageIO
 import SwiftOpenAI
 #if canImport(FoundationModels)
 import FoundationModels
 #endif
+
+/// Prepared from local pixels. Never Codable or part of a saved conversation.
+struct AIReferenceImage: Identifiable, Sendable {
+    static let limit = 3
+    static let inputLimit = 12 * 1024 * 1024
+    let id = UUID()
+    let jpeg: Data
+
+    init(data: Data) throws {
+        let failure = AIClientError.upstream("Choose a readable image under 12 MB and 50 megapixels.")
+        guard data.count <= Self.inputLimit,
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let info = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let w = info[kCGImagePropertyPixelWidth] as? Int, let h = info[kCGImagePropertyPixelHeight] as? Int,
+              w > 0, h > 0, w <= 50_000_000 / h else { throw failure }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 1024
+        ]
+        guard let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+              thumb.width <= 1024, thumb.height <= 1024,
+              let context = CGContext(data: nil, width: thumb.width, height: thumb.height,
+                bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { throw failure }
+        // Flatten transparency and copy only pixels into the outbound image.
+        let rect = CGRect(x: 0, y: 0, width: thumb.width, height: thumb.height)
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(rect)
+        context.draw(thumb, in: rect)
+        let output = NSMutableData()
+        guard let pixels = context.makeImage(),
+              let encoder = CGImageDestinationCreateWithData(output, "public.jpeg" as CFString, 1, nil)
+        else { throw failure }
+        CGImageDestinationAddImage(encoder, pixels, [kCGImageDestinationLossyCompressionQuality: 0.82] as CFDictionary)
+        guard CGImageDestinationFinalize(encoder), output.length <= 1_500_000 else { throw failure }
+        jpeg = output as Data
+    }
+
+    static func read(_ url: URL) throws -> Self {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard url.isFileURL, try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+        else { throw AIClientError.upstream("Select an image file.") }
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        return try Self(data: file.read(upToCount: inputLimit + 1) ?? Data())
+    }
+}
 
 struct AITokenUsage: Equatable, Codable {
     var promptTokens: Int
@@ -332,6 +382,12 @@ actor AIClient {
     /// Builds the chat request for the profile's API style. The credential goes
     /// into its header and nowhere else. Not private so that its shape can be tested.
     func makeChatRequest(messages: [AIMessage], settings: AISettings, stream: Bool) async throws -> URLRequest {
+        let imageCount = messages.reduce(0) { $0 + $1.images.count }
+        if imageCount > 0 {
+            guard settings.profile.imageEndpoint != nil, imageCount <= AIReferenceImage.limit,
+                  messages.allSatisfy({ $0.images.isEmpty || ($0.role == .user && !$0.content.isEmpty) })
+            else { throw AIClientError.upstream("Select a vision model on a supported HTTPS provider.") }
+        }
         let isAnthropic = settings.providerKind == .anthropic
         let needsKey = isAnthropic || settings.authMethod != .none
         let trimmedKey = settings.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -404,6 +460,29 @@ actor AIClient {
                 object = encoded
                 if stream { object["stream_options"] = ["include_usage": true] }
             }
+            if imageCount > 0 {
+                let sent = isAnthropic ? messages.filter {
+                    $0.role != .system && !$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                } : messages
+                guard var rows = object["messages"] as? [[String: Any]], rows.count == sent.count else {
+                    throw AIClientError.upstream("The image request could not be prepared.")
+                }
+                for (index, message) in sent.enumerated() where !message.images.isEmpty {
+                    var parts: [[String: Any]] = [["type": "text", "text": message.content]]
+                    for image in message.images {
+                        let data = image.jpeg.base64EncodedString()
+                        if isAnthropic {
+                            parts.append(["type": "image", "source": [
+                                "type": "base64", "media_type": "image/jpeg", "data": data
+                            ]])
+                        } else {
+                            parts.append(["type": "image_url", "image_url": ["url": "data:image/jpeg;base64," + data]])
+                        }
+                    }
+                    rows[index]["content"] = parts
+                }
+                object["messages"] = rows
+            }
             if stream { object["stream"] = true }
             request.httpBody = try JSONSerialization.data(withJSONObject: object)
         } catch let error as AIClientError {
@@ -453,6 +532,9 @@ actor AIClient {
         messages: [AIMessage],
         settings: AISettings
     ) async throws -> AIChatResult {
+        guard messages.allSatisfy({ $0.images.isEmpty }) else {
+            throw AIClientError.upstream("This profile accepts text only.")
+        }
 #if canImport(FoundationModels) && compiler(>=6.4)
         guard #available(iOS 27.0, macOS 27.0, *) else {
             throw AIClientError.appleIntelligenceUnavailable("Private Cloud Compute requires iOS or macOS 27 or later.")
