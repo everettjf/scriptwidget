@@ -42,16 +42,14 @@ The actual native Clock template at the shared fixed snapshot time (hands and ca
 
 ## Aquarium layout verification
 
-> November 2026: the template is back to its original hand-placed rows and swing distances (50–100 points). The cell layout below made the motion too small to see and the scene too even. Its record is kept for reference.
+Animation Aquarium uses a locally stored reef background and two transparent fish images. The foreground clownfish and smaller yellow tangs swim in separate lanes. Bubble trails move vertically. The three swing cycles are 30, 40 and 60 seconds. The small widget has three fish, medium has four and larger layouts have five. Lock Screen layouts stay still.
 
-The Aquarium template now gives each creature its own bounded cell, varies its composition by widget family, and uses small swing distances. The small preview no longer truncates emoji rows or wraps the seabed. Accessories use static compact compositions; large/extra-large widgets add a swimming row. Edit this dynamic template in Code.
-
-| Previous Web small (`03fe86d`) | Current Web small | Current native small |
+| Previous native small | Current native small | Current Web small |
 | --- | --- | --- |
-| ![Previous small aquarium](images/aquarium-web-before-small.png) | ![Current Web small aquarium](images/aquarium-web-small.png) | ![Current native small aquarium](images/aquarium-native-small.png) |
+| ![Previous small aquarium](images/aquarium-before-small.png) | ![Small native reef](images/aquarium-native-small.png) | ![Small Web reef](images/aquarium-web-small.png) |
 
-| Current Web medium | Current native medium |
-| --- | --- |
-| ![Current Web medium aquarium](images/aquarium-web-medium.png) | ![Current native medium aquarium](images/aquarium-native-medium.png) |
+| Previous native medium | Current native medium | Current Web medium |
+| --- | --- | --- |
+| ![Previous medium aquarium](images/aquarium-before-medium.png) | ![Medium native reef](images/aquarium-native-medium.png) | ![Medium Web reef](images/aquarium-web-medium.png) |
 
-At the fixed snapshot time, 16 native/Web comparisons cover all eight families and distinct iPhone/iPad profile sizes. Small differs by 4.06% (previously 14.35%); the full set ranges from 0.98% to 4.66%, with a 2.82% median. Fractional layout and emoji rasterization remain visibly slightly different; these results are not a claim of pixel-identical rendering. The old Web screenshot was captured from the original source through the same actual browser rendering pipeline. Native captures use SwiftUI on an iPad simulator with each profile's requested canvas dimensions; they do not certify physical WidgetKit behavior.
+At a fixed time, 16 iOS simulator and Chrome snapshot pairs covered eight families across iPhone and iPad size profiles. The median pixel difference was 0.04%, with 0.19% for the default small and 0.04% for the default medium widget. These renders check layout and local resources. They do not measure installed widget motion or energy use.
